@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" group="system" method="upgrade">
+  <name>PLG_SYSTEM_OPENGRAPH</name>
+  <author>BlackBrix</author>
+  <version>1.0.8</version>
+  <license>GPL-3.0-or-later</license>
+  <description>PLG_SYSTEM_OPENGRAPH_DESCRIPTION</description>
+  <namespace path="src">BlackBrix\Plugin\System\OpenGraph</namespace>
+  <files>
+    <folder plugin="opengraph">services</folder>
+    <folder>src</folder>
+    <folder>language</folder>
+    <filename>LICENSE-GPLv3.txt</filename>
+    <filename>README.md</filename>
+    <filename>CHANGELOG.md</filename>
+  </files>
+  <config>
+    <fields name="params">
+      <fieldset name="basic" label="PLG_SYSTEM_OPENGRAPH_FIELDSET_BASIC">
+        <field name="fallback_image" type="text" default=""
+               label="PLG_SYSTEM_OPENGRAPH_FALLBACK_IMAGE_LABEL" description="PLG_SYSTEM_OPENGRAPH_FALLBACK_IMAGE_DESC"
+               size="65" filter="string" />
+        <field name="facebook_page_id" type="text" default=""
+               label="PLG_SYSTEM_OPENGRAPH_FACEBOOK_PAGE_ID_LABEL" description="PLG_SYSTEM_OPENGRAPH_FACEBOOK_PAGE_ID_DESC"
+               size="30" filter="string" />
+        <field name="canonical_origin" type="url" default=""
+               label="PLG_SYSTEM_OPENGRAPH_CANONICAL_ORIGIN_LABEL" description="PLG_SYSTEM_OPENGRAPH_CANONICAL_ORIGIN_DESC"
+               size="55" filter="url" />
+        <field name="preserve_shortcode_text" type="radio" default="0"
+               label="PLG_SYSTEM_OPENGRAPH_PRESERVE_SHORTCODE_TEXT_LABEL"
+               description="PLG_SYSTEM_OPENGRAPH_PRESERVE_SHORTCODE_TEXT_DESC"
+               layout="joomla.form.field.radio.switcher">
+          <option value="0">JNO</option><option value="1">JYES</option>
+        </field>
+        <field name="detect_joomla_image" type="radio" default="1" label="PLG_SYSTEM_OPENGRAPH_DETECT_JOOMLA_IMAGE_LABEL"
+               description="PLG_SYSTEM_OPENGRAPH_DETECT_JOOMLA_IMAGE_DESC"
+               layout="joomla.form.field.radio.switcher">
+          <option value="0">JNO</option><option value="1">JYES</option>
+        </field>
+        <field name="detect_text_image" type="radio" default="1" label="PLG_SYSTEM_OPENGRAPH_DETECT_TEXT_IMAGE_LABEL"
+               description="PLG_SYSTEM_OPENGRAPH_DETECT_TEXT_IMAGE_DESC"
+               layout="joomla.form.field.radio.switcher">
+          <option value="0">JNO</option><option value="1">JYES</option>
+        </field>
+        <field name="detect_modal" type="radio" default="1" label="PLG_SYSTEM_OPENGRAPH_DETECT_MODAL_LABEL"
+               description="PLG_SYSTEM_OPENGRAPH_DETECT_MODAL_DESC"
+               showon="detect_text_image:1" layout="joomla.form.field.radio.switcher">
+          <option value="0">JNO</option><option value="1">JYES</option>
+        </field>
+        <field name="detect_jcepopup" type="radio" default="1" label="PLG_SYSTEM_OPENGRAPH_DETECT_JCEPOPUP_LABEL"
+               description="PLG_SYSTEM_OPENGRAPH_DETECT_JCEPOPUP_DESC"
+               showon="detect_text_image:1" layout="joomla.form.field.radio.switcher">
+          <option value="0">JNO</option><option value="1">JYES</option>
+        </field>
+        <field name="detect_img" type="radio" default="1" label="PLG_SYSTEM_OPENGRAPH_DETECT_IMG_LABEL"
+               description="PLG_SYSTEM_OPENGRAPH_DETECT_IMG_DESC"
+               showon="detect_text_image:1" layout="joomla.form.field.radio.switcher">
+          <option value="0">JNO</option><option value="1">JYES</option>
+        </field>
+        <field name="og_description_limit" type="number" default="200" min="1" max="2000" step="1"
+               label="PLG_SYSTEM_OPENGRAPH_OG_DESCRIPTION_LIMIT_LABEL" description="PLG_SYSTEM_OPENGRAPH_DESCRIPTION_LIMIT_DESC" />
+        <field name="twitter_description_limit" type="number" default="200" min="1" max="2000" step="1"
+               label="PLG_SYSTEM_OPENGRAPH_TWITTER_DESCRIPTION_LIMIT_LABEL" description="PLG_SYSTEM_OPENGRAPH_DESCRIPTION_LIMIT_DESC" />
+      </fieldset>
+    </fields>
+  </config>
+</extension>

@@ -1,0 +1,18 @@
+# Local/editor files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Artifacts and test/runtime output; attach installers to GitHub Releases
+*.zip
+
+# Private/local regression tests (not part of public distribution)
+tests/
+*.log
+coverage/
+build/
+dist/
+vendor/
