@@ -1,29 +1,33 @@
-# Security notes — BlackBrix OpenGraph
+# Security — BlackBrix OpenGraph
 
-BlackBrix OpenGraph is a Joomla system plugin that generates public-facing metadata. Please use the latest stable Joomla and PHP security updates and secure your web-server configuration.
+## Supported Versions
 
-## Access control
+- **1.1.0:** current stable version. Maintainer-reported functional and regression tests passed on Joomla 5.4.x / PHP 8.4.x and Joomla 6.2.x / PHP 8.5.x; **Backward Compatibility 6 was disabled in all Joomla 6 tests**.
+- **1.1.0-alpha1 / 1.1.0-alpha2:** superseded test releases; update to the stable version.
+- **1.0.8:** preceding stable release with maintainer-run Joomla 5/6 tests.
 
-For direct article metadata extraction, the plugin checks the current Joomla identity's authorized view levels, article and category access/status, the category ancestor chain, publish dates and active content language when the Joomla language filter is enabled. Guest and authorized-user behavior was verified on Joomla 5.4.10 and Joomla 6.2.x in the v1.0.7 release test.
+Apply the latest security updates for Joomla, PHP and the web server.
 
-**Limit:** Joomla's own controller/view/router remains the authoritative access-control layer. Other extensions might expose data through separate routes or renderers; this plugin cannot enforce their independent permissions.
+## Security Measures
 
-## Content directives and privacy
+Article metadata is gathered only after access and publication checks for the current Joomla user, including authorized view levels, category and ancestor access, publication windows, and active content language when the language filter is enabled. Unknown paired plugin blocks are omitted from automatic descriptions by default, including their content.
 
-Unknown paired Joomla-style plugin blocks are removed **including their contents** from automatic descriptions by default. The setting **Keep text inside foreign plugin blocks (unsafe)** restores the former behavior only if explicitly enabled. This is intentionally not a complete parser for every third-party content plugin.
+Explicit `{opengraph_pic}` accepts only local relative image URLs, including limited leading literal `../` segments. Invalid overrides do not fall back to another source. The new `{image-popup}` reader validates tag parameters and local relative original paths; it does not fetch image files. The new `{image-gallery}` reader checks a local directory against its public URL root, excludes hidden names, symlinks, `_resized` and common Joomla system directories, validates extension/MIME/dimensions, and stops at the first valid original in natural order. It does not recursively scan, create files, use remote requests or introduce database tables.
 
-`{opengraph_text}` is an **explicit public override**; do not place confidential text inside it. Metadata may be fetched by social-media crawlers and shared beyond the original article page.
+New tag scanning ignores HTML comments, attributes and code-like/hidden HTML containers. All input-derived meta attribute values are HTML-escaped when emitted. Separate Yes/No controls allow disabling new detectors.
 
-## Image handling
+## Deployment Recommendations
 
-`{opengraph_pic}` accepts paths relative to the Joomla installation URL, including leading literal `../` segments if the resulting URL stays at or below the **same origin’s domain root**. It rejects external/scheme URLs, encoded or intermediate traversal, traversal above the domain root and unrecognized image extensions. This is URL-only validation: a sibling URL directory may be outside the Joomla filesystem directory, but is still addressed through the same website origin. General automatic detection can still use ordinary HTTP(S) image URLs from saved article markup. The plugin does not download, scan, validate the MIME type, verify the image is publicly readable or guarantee image dimensions.
+Disable other Open Graph generators to avoid duplicate metadata. Configure a trusted canonical origin and a strict web-server Host allowlist. Keep fallback images and user-supplied article descriptions public. Use the plugin on a test environment and maintain recent backups before upgrading.
 
-A configured canonical site origin can limit reliance on client-supplied hostnames; it does not replace a properly configured server `Host` allowlist.
+## Reporting a Vulnerability
 
-## Reporting issues
+Contact the repository maintainer privately using the contact method on the GitHub project/profile. Do not publish private data or exploit details before the maintainer has assessed the report.
 
-If you suspect an information disclosure or another security issue, please contact the repository maintainer privately through the contact method listed on the GitHub profile or project website. Avoid posting exploit details or sensitive data in a public GitHub issue until the maintainer can assess the report.
+## Security Limitations
 
-## Test scope
+Joomla remains the authoritative source of access rules and routing. Other plugins can enforce additional per-shortcode visibility that OpenGraph cannot interpret. Gallery files are examined locally but public HTTP access, web-server access rules, social-network caching and accepted platform image dimensions are not guaranteed. The gallery scanner does not import the Image-Popup plugin's **custom** allowed roots or size options; a URL may exist even if Image-Popup would refuse to render it. The physical Joomla installation and public URL paths must map consistently when using `../`. Image-Popup can be uninstalled or disabled without affecting this independent scanner.
 
-Internal developer tests cover parser behavior, URL handling, event contexts and SQL query guards; these scripts and local fixtures are maintained outside the public source repository. Joomla 5/6 functional regressions and guest/member article views were tested separately by the maintainer. These tests do not constitute a formal penetration test or security certification.
+The automatic HTML/JCE/legacy `{modal}` detection remains as before and may accept HTTP(S) URLs without inspecting remote content. New scans have file-count and file-size limits; no guarantee is given for unusually large directories or all possible image formats.
+
+This plugin has not undergone a formal security audit or penetration test.

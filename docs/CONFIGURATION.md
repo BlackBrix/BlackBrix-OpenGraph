@@ -1,6 +1,6 @@
 # BlackBrix OpenGraph — backend configuration reference
 
-This guide describes all settings available in **System - BlackBrix OpenGraph 1.0.8** under the plugin's **OpenGraph settings** fieldset. Settings are saved in Joomla and survive normal updates.
+This guide describes all settings available in **System - BlackBrix OpenGraph 1.1.0** under the plugin's **OpenGraph settings** fieldset. Settings are saved in Joomla and survive normal updates.
 
 ## The basic settings
 
@@ -59,7 +59,7 @@ The plugin cannot interpret arbitrary content plugins' access rules. This option
 
 - **Default:** **Yes**
 
-**Yes:** Selects the Joomla article's configured `image_intro` first. If that is empty, it tries `image_fulltext`. These native article images have priority over detected text images.
+**Yes:** In a full Joomla article view, selects the configured `image_fulltext` (Full Article Image) first. If no full article image is configured, it uses `image_intro` (Intro Image). The image alt text is taken from the matching image field. These native article images have priority over images detected in the article text. This rule is separate from the introtext/fulltext priority used for detecting images embedded in article text.
 
 **No:** Ignores both configured Joomla article-image fields for social metadata. It does not remove the images from the rendered article.
 
@@ -67,9 +67,21 @@ The plugin cannot interpret arbitrary content plugins' access rules. This option
 
 - **Default:** **Yes**
 
-This is the **master switch** for options 7–9. If this option is **No**, the `{modal}`, JCE popup and HTML image detectors are all disabled, regardless of their own saved values. The individual switches are shown only while this master option is enabled.
+This is the **master switch** for options 7–11. If this option is **No**, the `{image-popup}`, `{image-gallery}`, `{modal}`, JCE popup and HTML image detectors are all disabled, regardless of their own saved values. The individual switches are shown only while this master option is enabled.
 
-### 7. Detect `{modal image="..."}` tags
+### 7. Detect `{image-popup}` tags
+
+- **Default:** **Yes**
+
+Parses the original path in the `image` parameter of a valid `{image-popup image="images/photo.jpg" ...}` directive. Supports both quote styles, flexible parameter order, HTML entities, UTF-8 paths, and leading `../` up to the public website root. The optional `alt` value is used as the image alt text; captions never replace the article description. `_resized` thumbnails and unsupported or unsafe paths are not selected.
+
+### 8. Detect `{image-gallery}` tags
+
+- **Default:** **Yes**
+
+Requires valid `path` and `group` attributes. Scans only one readable local public directory for eligible, non-hidden JPEG, PNG, GIF or WebP originals. Sorts filenames naturally and picks the first valid image. The gallery modes `all`, `random` and `random_all` never randomize OpenGraph. Does not read nested folders or symbolic links. Needs filesystem-to-public-URL mapping and does not depend on the Image-Popup plugin or its settings. Image-Popup may apply additional custom directory and image-size restrictions which OpenGraph does not import.
+
+### 9. Detect `{modal image="..."}` tags
 
 - **Default:** **Yes**
 
@@ -81,7 +93,7 @@ Finds images in saved article text using a directive such as:
 
 Additional parameters are allowed. The directive's `image` attribute supplies the original image path. It is not necessary for the modal itself to be executed during metadata extraction.
 
-### 8. Detect JCE popup image links
+### 10. Detect JCE popup image links
 
 - **Default:** **Yes**
 
@@ -93,7 +105,7 @@ Looks for an image enclosed in an anchor with the class `jcepopup`. If the link'
 
 This detection works on article text saved in the database; it does not require runtime JavaScript.
 
-### 9. Detect HTML img elements
+### 11. Detect HTML img elements
 
 - **Default:** **Yes**
 
@@ -103,14 +115,14 @@ Images in HTML comments, scripts, styles, templates and this plugin's own valid 
 
 ## Description length settings
 
-### 10. Open Graph description length
+### 12. Open Graph description length
 
 - **Default:** **200**
 - **Allowed:** 1–2000
 
 Limits `og:description` to the configured number of UTF-8 characters. If shortening is necessary, the plugin appends a typographical ellipsis (`…`); thus a value of 200 can yield **201 characters including the ellipsis**.
 
-### 11. Twitter/X description length
+### 13. Twitter/X description length
 
 - **Default:** **200**
 - **Allowed:** 1–2000

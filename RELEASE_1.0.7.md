@@ -40,4 +40,4 @@ After installation, enable **System - BlackBrix OpenGraph** in Joomla's plugin m
 
 The repository includes `README.md`, `docs/CONFIGURATION.md` (all plugin options), `docs/ARTICLE_TAGS.md` (override examples), `SECURITY.md` and `CHANGELOG.md`.
 
-This is a historical release note. The current source tree is licensed under GPL-3.0-or-later; see [`LICENSE-GPLv3.txt`](LICENSE-GPLv3.txt). License notices in already-published release assets are unchanged.
+This is a historical release note. The current source tree is licensed under GPL-3.0-or-later; see [`LICENSE-GPLv3.txt`](LICENSE). License notices in already-published release assets are unchanged.

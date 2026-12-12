@@ -2,16 +2,26 @@
 
 **Open Graph and Twitter/X Card metadata for Joomla 5 and 6.**
 
-BlackBrix OpenGraph is a lightweight **Joomla system plugin** that generates social sharing metadata for Joomla articles and other site pages. It supports Joomla article images, `{modal image="..."}` directives, JCE popup links, HTML images and optional per-article text/image overrides. It has no external API calls, no JavaScript requirement and no additional database tables.
+BlackBrix OpenGraph is a lightweight **Joomla system plugin** that generates social sharing metadata for Joomla articles and other site pages. It supports Joomla article images, `{image-popup}` / `{image-gallery}` tags, legacy `{modal image="..."}` directives, JCE popup links, HTML images and optional per-article text/image overrides. It has no external API calls, no JavaScript requirement and no additional database tables.
 
-**Version:** 1.0.8 (stable release)  
-**Tested with:** Joomla 5.4.10 and Joomla 6.2.x (including 6.2.1)  
-**PHP:** 8.2 or newer, with `dom` and `mbstring`  
-**License:** GPL-3.0-or-later (see [`LICENSE-GPLv3.txt`](LICENSE-GPLv3.txt))
+**Version:** 1.1.0 (stable)  
+**Requirements:** Joomla 5.4.x or 6.2.x; PHP 8.4.x or 8.5.x; PHP `dom` and `mbstring`; readable local image directories for gallery detection.  
+**License:** GPL-3.0-or-later (see [`LICENSE`](LICENSE))
+
+## Tested environments
+
+The maintainer successfully tested the new features and backward compatibility in these environments:
+
+| Joomla | PHP | Backward Compatibility 6 | Test results |
+| --- | --- | --- | --- |
+| 5.4.x | 8.4.x | Not applicable | 31 applicable alpha1 tests and 10 alpha2 regression tests passed |
+| 6.2.x | 8.5.x | **Disabled for all tests** | 33 alpha1 tests and 10 alpha2 regression tests passed |
+
+Other Joomla/PHP combinations have not been independently verified by these test runs. These are functional test results, not security certifications.
 
 ## Installation
 
-1. Download the **`plg_system_opengraph-1.0.8.zip`** attachment from this repository's **Releases** page. **Do not use GitHub's automatic “Source code (zip)” archive as the Joomla installer.**
+1. Download the **`plg_system_opengraph-1.1.0.zip`** attachment from this repository's **Releases** page. **Do not use GitHub's automatic “Source code (zip)” archive as the Joomla installer.**
 2. In Joomla, open **System → Install → Extensions** and upload the installer ZIP.
 3. Open **System → Manage → Plugins** (or the corresponding plugin manager), find **System - BlackBrix OpenGraph** and enable it.
 4. Open the plugin to configure its options; clear page caches when testing. Disable competing Open Graph generators to avoid duplicate metadata.
@@ -32,7 +42,7 @@ No article changes are required. The plugin automatically generates Open Graph m
 - The directives and their content are removed from normal article output when Joomla calls `onContentPrepare` in a supported context.
 - Use only information intended to be **public** in override blocks.
 
-The automatic `{modal image="..."}` detector also recognizes same-origin
+The existing automatic `{modal image="..."}` detector also recognizes same-origin
 parent-directory paths, for example
 `{modal image="../shared/photo.jpg" group="gallery"}{/modal}`. This behavior
 already existed before 1.0.8; the 1.0.8 change extends **explicit picture
@@ -50,8 +60,10 @@ See [Article overrides and examples](docs/ARTICLE_TAGS.md) for details and commo
 | **Facebook Page ID** | Empty | Optional numeric ID for `fb:pages`; leave blank to omit it. |
 | **Canonical site origin (optional)** | Empty | Trusted origin such as `https://example.org`, **without a directory path**. Affects local generated URLs. |
 | **Keep text inside foreign plugin blocks (unsafe)** | **No** | Default removes both third-party paired tags and enclosed text from automatic descriptions. Yes restores older behavior and can disclose hidden text. |
-| **Detect Joomla article images** | Yes | Use `image_intro` first, then `image_fulltext`. |
-| **Detect images in article text** | Yes | Master switch for the three text-image detectors below. |
+| **Detect Joomla article images** | Yes | In full article view, prefer `image_fulltext`, falling back to `image_intro` when absent; matching alt text is used. |
+| **Detect images in article text** | Yes | Master switch for all five text-image detectors below. |
+| **Detect `{image-popup}` tags** | Yes | Use the original image from `image`, never a thumbnail; optional `alt` is used as image alt text. |
+| **Detect `{image-gallery}` tags** | Yes | Inspect the local directory and choose the first eligible original in natural filename order; random modes do not change the result. |
 | **Detect `{modal image="..."}` tags** | Yes | Discover image paths in stored `{modal}` directives. |
 | **Detect JCE popup image links** | Yes | Discover linked image from an `a.jcepopup` element containing an image. |
 | **Detect HTML img elements** | Yes | Discover images in `img src` and supported linked/thumbnail variants. |
@@ -65,13 +77,28 @@ See [Configuration reference](docs/CONFIGURATION.md) for a description of **ever
 For an accessible published Joomla article:
 
 1. Explicit `{opengraph_pic}` (highest priority, even if all image detectors are disabled).
-2. Joomla's configured intro image, then full article image, if enabled.
-3. First eligible image in stored article text, considering the corresponding `{modal}`, JCE and HTML detector switches, HTML order and Joomla's intro-display setting.
+2. Joomla's configured full article image (`image_fulltext`), then its intro image (`image_intro`) if no full image is set, when enabled.
+3. First eligible image in stored article text, considering `{image-popup}`, `{image-gallery}`, `{modal}`, JCE and HTML detector switches, HTML order and Joomla's intro-display setting.
 4. The optional fallback image.
 
 An **empty or invalid** `{opengraph_pic}` intentionally prevents any other image or fallback from being selected. Without an image, the plugin emits a `twitter:card` of `summary` instead of `summary_large_image`.
 
 For home, category, archive and other non-article pages, the plugin uses Joomla's document title/description and the optional fallback image.
+
+## Image-Popup and gallery tags (new in 1.1.0)
+
+Both tag types are read from the **saved article text**, before the Image-Popup plugin renders thumbnails. OpenGraph therefore uses the original image path. Examples:
+
+```text
+{image-popup width="160" image="images/photos/Portrait ü.jpg" alt="A public image" group="Events"}
+{image-gallery path="images/photos/event" group="Events" output="random_all"}
+```
+
+The `image-popup` `image` parameter accepts Joomla-root-relative paths, including permitted leading `../` for a public directory at the same website origin. It accepts both quote styles, arbitrary attribute order, UTF-8 filenames and HTML entities. The optional `alt` attribute supplies `og:image:alt`; `caption`, `width`, `group` and `lazy` do not override the description or influence OpenGraph image selection. For a strict new tag, unexpected/duplicate parameters are ignored as a candidate.
+
+The `image-gallery` tag requires `path` and `group`. The plugin independently scans the local directory, sorts names naturally (`photo2.jpg` before `photo10.jpg`), validates the eligible original files and selects the first valid image. `all`, `random` and `random_all` select the **same** OpenGraph image. It never uses `_resized`, traverses subfolders, generates thumbnails or calls Image-Popup. Gallery detection expects the physical directory tree to match the public Joomla URL layout; it requires read access to that directory, without dependence on Image-Popup being installed. Only JPEG, PNG, GIF and WebP files are eligible in a gallery. The plugin does not fetch files via HTTP.
+
+Old `{modal}` and JCE popup detection remains enabled for a gradual migration. In mixed article content, the first eligible source in the preferred article text takes priority, regardless of shortcode format.
 
 ## Privacy and access control
 
@@ -79,10 +106,12 @@ The plugin reads saved article text directly for metadata. It checks current use
 
 **Important:** Unknown third-party plugin blocks may hide text based on user identity. By default the plugin removes paired foreign `{plugin}...{/plugin}` blocks **with their text** from automatic social descriptions. Only enable the unsafe compatibility option if all enclosed content is public. For a predictable public summary, prefer `{opengraph_text}`.
 
-See [`SECURITY.md`](SECURITY.md) and the configuration reference. The plugin does not inspect remote image contents or guarantee image dimensions, MIME type or social-network cache refresh.
+See [`SECURITY.md`](SECURITY.md) and the configuration reference. The plugin does not inspect remote image contents or guarantee social-network cache refresh. New gallery detection checks local candidate file types, sizes and dimensions, but does not guarantee their HTTP availability or social-network suitability.
 
 ## Verification
 
+- **v1.1.0 (stable):** Released from the alpha2 functional code without changing runtime behavior. The maintainer reported 10/10 alpha2 regression tests passed on each of Joomla 5.4.x / PHP 8.4.x and Joomla 6.2.x / PHP 8.5.x. **All Joomla 6 tests had Backward Compatibility 6 disabled.** Installer/build and PHP syntax checks were repeated for the stable package.
+- **v1.1.0-alpha1:** The maintainer reported 31/31 applicable checks on Joomla 5.4.x / PHP 8.4.x and 33/33 on Joomla 6.2.x / PHP 8.5.x (Backward Compatibility 6 disabled); the article-image priority was subsequently corrected in alpha2.
 - **v1.0.8:** Maintainer-run Joomla 5 and Joomla 6 integration checks passed, including relative same-origin parent-directory picture overrides and the existing automatic `{modal}`, HTML image, and JCE popup detection. No regression was reported.
 - **v1.0.7:** Public-page metadata, explicit text/image overrides, description limits, foreign-plugin block filtering and protected article access were checked on Joomla 5 and Joomla 6 with guests and authorized accounts.
 - PHP syntax and internal parser/URL, access-query and event-context checks passed. The internal test harness and private test fixtures are maintained separately and are **not included** in the public Git repository or installer ZIP.
@@ -93,14 +122,24 @@ These are results from specific tested configurations, not a penetration test or
 
 - [Complete backend settings](docs/CONFIGURATION.md)
 - [Using `{opengraph_text}` and `{opengraph_pic}`](docs/ARTICLE_TAGS.md)
-- [Publishing updates with GitHub Desktop](docs/GITHUB_DESKTOP_UPDATES.md)
 - [Change history](CHANGELOG.md)
+- [v1.1.0 release notes](RELEASE_1.1.0.md)
+- [v1.1.0-alpha2 release notes](RELEASE_1.1.0-alpha2.md)
+- [v1.1.0-alpha1 release notes](RELEASE_1.1.0-alpha1.md)
 - [v1.0.8 release notes](RELEASE_1.0.8.md)
 - [v1.0.7 release notes](RELEASE_1.0.7.md)
 - [Security notes](SECURITY.md)
+- [Build from source](BUILD.md)
+- [Disclaimer](DISCLAIMER.md)
 
 ## License
 
-Copyright (C) 2026 BlackBrix contributors. BlackBrix OpenGraph is distributed under the **GNU General Public License version 3 or (at your option) any later version** (`GPL-3.0-or-later`). See [`LICENSE-GPLv3.txt`](LICENSE-GPLv3.txt) for the complete GPLv3 license text.
+Copyright (C) 2026 BlackBrix contributors. BlackBrix OpenGraph is distributed under the **GNU General Public License version 3 or (at your option) any later version** (`GPL-3.0-or-later`). See [`LICENSE`](LICENSE) for the complete GPLv3 license text.
 
 This program is distributed in the hope that it will be useful, but **WITHOUT ANY WARRANTY**, including any implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+## Disclaimer
+This software is provided **"AS IS"**, without warranty of any kind.
+Use at your own risk. This software is not intended for use in mission-critical, business-critical, or safety-critical environments.
+Always test the software in a suitable test environment and create adequate backups before installing or updating it on a production system.
+For further details, please refer to [DISCLAIMER.md](DISCLAIMER.md) and [LICENSE](LICENSE).

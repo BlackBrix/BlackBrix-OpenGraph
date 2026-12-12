@@ -66,4 +66,4 @@ Download the attached **`plg_system_opengraph-1.0.8.zip`** installer (not GitHub
 
 Read `README.md`, `docs/CONFIGURATION.md`, `docs/ARTICLE_TAGS.md`, `SECURITY.md` and `CHANGELOG.md` in the repository.
 
-**License:** GPL-3.0-or-later (see [`LICENSE-GPLv3.txt`](LICENSE-GPLv3.txt)).
+**License:** GPL-3.0-or-later (see [`LICENSE-GPLv3.txt`](LICENSE)).

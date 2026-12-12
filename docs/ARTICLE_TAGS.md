@@ -136,3 +136,21 @@ This is not a universal content-access evaluator; arbitrary third-party plugins 
 **Tags remain visible in an article module.** That module may not trigger Joomla's `onContentPrepare` event. The plugin does not rewrite the output of modules that skip the event.
 
 **A page has duplicate `og:` tags.** Disable other SEO/social-metadata generators that write the same tags and clear page caches.
+
+
+## Image-Popup tags and gallery migration (introduced in v1.1.0)
+
+Image-Popup directives provide automatic image candidates without replacing explicit OpenGraph overrides:
+
+```text
+{image-popup image="images/photos/Public Square.jpg" width="160" group="Summer" alt="Town square" caption="Summer"}
+{image-gallery path="images/photos/summer" group="Summer" output="random_all"}
+```
+
+- OpenGraph reads `image` from `{image-popup}` as the **original** image URL. `alt` becomes the image alt text, but `caption` is not used as the page description.
+- The image-gallery directory is scanned locally, without following subdirectories or symlinks. The first valid original by natural filename order is used consistently for `all`, `random` and `random_all`.
+- Paths are Joomla-installation-relative and may use leading `../` to reach a public sibling directory on the same origin. Gallery file access also requires that its disk path maps to that public URL.
+- The two new detectors have separate Yes/No backend switches under the article-text master switch.
+- All legacy `{modal}` and JCE popup detection remains available during the article migration. Source candidates within a field are ordered by their actual position in the saved article text.
+- An explicit `{opengraph_pic}` always overrides any automatic image source. It also suppresses fallback when invalid, by design.
+- Only valid tags in the article text (not HTML comments, code/pre blocks, or markup attributes) are considered.

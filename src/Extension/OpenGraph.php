@@ -1,6 +1,6 @@
 <?php
 /**
- * BlackBrix OpenGraph v1.0.8 - lightweight Joomla 5/6 system plugin.
+ * BlackBrix OpenGraph v1.1.0 - lightweight Joomla 5/6 system plugin.
  * @license GPL-3.0-or-later
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -16,6 +16,7 @@ use Joomla\CMS\Event\Application\BeforeCompileHeadEvent;
 use Joomla\CMS\Event\Content\ContentPrepareEvent;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Event\SubscriberInterface;
+use BlackBrix\Plugin\System\OpenGraph\Service\ImageTags;
 
 final class OpenGraph extends CMSPlugin implements SubscriberInterface
 {
@@ -214,6 +215,8 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
                 // Source options default to enabled, preserving the previous behavior.
                 $useJoomlaImages = (bool) $this->params->get('detect_joomla_image', 1);
                 $useTextImages = (bool) $this->params->get('detect_text_image', 1);
+                $usePopup = $useTextImages && (bool) $this->params->get('detect_image_popup', 1);
+                $useGallery = $useTextImages && (bool) $this->params->get('detect_image_gallery', 1);
                 $useModal = $useTextImages && (bool) $this->params->get('detect_modal', 1);
                 $useJce = $useTextImages && (bool) $this->params->get('detect_jcepopup', 1);
                 $useImg = $useTextImages && (bool) $this->params->get('detect_img', 1);
@@ -221,11 +224,14 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
                 $configuredImage = '';
                 $configuredAlt = '';
                 if ($useJoomlaImages) {
-                    $configuredImage = trim((string) ($images['image_intro'] ?? ''));
-                    $configuredAlt = (string) ($images['image_intro_alt'] ?? '');
+                    // Full article view: prefer the complete article image; the
+                    // intro image is only the fallback when no full image is set.
+                    // The selected alt always belongs to the selected image.
+                    $configuredImage = trim((string) ($images['image_fulltext'] ?? ''));
+                    $configuredAlt = (string) ($images['image_fulltext_alt'] ?? '');
                     if ($configuredImage === '') {
-                        $configuredImage = trim((string) ($images['image_fulltext'] ?? ''));
-                        $configuredAlt = (string) ($images['image_fulltext_alt'] ?? '');
+                        $configuredImage = trim((string) ($images['image_intro'] ?? ''));
+                        $configuredAlt = (string) ($images['image_intro_alt'] ?? '');
                     }
                 }
                 $chosen = null;
@@ -235,14 +241,21 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
                     $image = ''; // An empty/invalid override must not retain the fallback image.
                 } elseif ($configuredImage !== '') {
                     $chosen = ['url' => $configuredImage, 'alt' => $this->clean($configuredAlt)];
-                } elseif ($useModal || $useJce || $useImg) {
+                } elseif ($usePopup || $useGallery || $useModal || $useJce || $useImg) {
                     // A shortcode in a comment or hidden override is never an
                     // automatically selected image candidate.
-                    $introImage = $this->firstImage($this->imageSearchHtml($intro), $useModal, $useJce, $useImg);
-                    $fullImage = $this->firstImage($this->imageSearchHtml($full), $useModal, $useJce, $useImg);
                     $showIntro = $this->isIntroVisible($article);
-                    // A hidden intro is searched only if fulltext has no image.
-                    $chosen = $showIntro ? ($introImage ?? $fullImage) : ($fullImage ?? $introImage);
+                    // Search only the second field if the preferred field has
+                    // no eligible image (avoids unnecessary gallery file scans).
+                    $fields = $showIntro ? [$intro, $full] : [$full, $intro];
+                    foreach ($fields as $fieldHtml) {
+                        $chosen = $this->firstImage(
+                            $this->imageSearchHtml($fieldHtml), $useModal, $useJce, $useImg, $usePopup, $useGallery
+                        );
+                        if ($chosen !== null) {
+                            break;
+                        }
+                    }
                 }
                 if ($chosen !== null) {
                     $candidate = $this->absoluteUrl($chosen['url']);
@@ -395,10 +408,18 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
         return (bool) $app->getParams('com_content')->get('show_intro', 1);
     }
 
-    /** Find the first stored image, whether it is a {modal} shortcode or an HTML img. */
-    private function firstImage(string $html, bool $useModal, bool $useJce, bool $useImg): ?array
-    {
-        $candidates = [];
+    /** Find the first eligible image in stored article-text order (old and new tags). */
+    private function firstImage(
+        string $html,
+        bool $useModal,
+        bool $useJce,
+        bool $useImg,
+        bool $usePopup = false,
+        bool $useGallery = false
+    ): ?array {
+        $candidates = ImageTags::candidates(
+            $html, $usePopup, $useGallery, JPATH_ROOT, Uri::root(true)
+        );
 
         // All supported {modal} variations share the same image="..." attribute.
         if ($useModal && preg_match_all('~\{modal\b([^}]*)\}~i', $html, $modals, PREG_OFFSET_CAPTURE)) {
@@ -474,6 +495,11 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
 
         usort($candidates, static fn (array $a, array $b): int => $a['offset'] <=> $b['offset']);
         foreach ($candidates as $candidate) {
+            if (isset($candidate['galleryPath'])) {
+                $candidate['url'] = ImageTags::galleryImage(
+                    $candidate['galleryPath'], JPATH_ROOT, Uri::root(true)
+                ) ?? '';
+            }
             if ($this->absoluteUrl($candidate['url']) !== '') {
                 return ['url' => $candidate['url'], 'alt' => $candidate['alt']];
             }
