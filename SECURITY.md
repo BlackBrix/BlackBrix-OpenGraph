@@ -2,8 +2,9 @@
 
 ## Supported Versions
 
-- **1.1.1** is the current stable release.
-- **1.1.0** is the previous stable release. Maintainer-reported functional and regression tests passed on Joomla 5.4.x / PHP 8.4.x and Joomla 6.2.x / PHP 8.5.x; **Backward Compatibility 6 was disabled in all Joomla 6 tests**.
+- **1.1.2** is the current stable release.
+- **1.1.1** introduced support for legacy modal galleries.
+- **1.1.0** introduced Image-Popup support. Maintainer-reported functional and regression tests passed on Joomla 5.4.x / PHP 8.4.x and Joomla 6.2.x / PHP 8.5.x; **Backward Compatibility 6 was disabled in all Joomla 6 tests**.
 - **1.1.0-alpha1 / 1.1.0-alpha2:** superseded test releases; update to the stable version.
 - **1.0.8:** preceding stable release with maintainer-run Joomla 5/6 tests.
 

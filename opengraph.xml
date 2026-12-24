@@ -2,7 +2,7 @@
 <extension type="plugin" group="system" method="upgrade">
   <name>PLG_SYSTEM_OPENGRAPH</name>
   <author>BlackBrix</author>
-  <version>1.1.1</version>
+  <version>1.1.2</version>
   <license>GPL-3.0-or-later</license>
   <description>PLG_SYSTEM_OPENGRAPH_DESCRIPTION</description>
   <namespace path="src">BlackBrix\Plugin\System\OpenGraph</namespace>
@@ -10,19 +10,7 @@
     <folder plugin="opengraph">services</folder>
     <folder>src</folder>
     <folder>language</folder>
-    <folder>docs</folder>
     <filename>LICENSE</filename>
-    <filename>README.md</filename>
-    <filename>CHANGELOG.md</filename>
-    <filename>SECURITY.md</filename>
-    <filename>DISCLAIMER.md</filename>
-    <filename>BUILD.md</filename>
-    <filename>RELEASE_1.1.1.md</filename>
-    <filename>RELEASE_1.1.0.md</filename>
-    <filename>RELEASE_1.1.0-alpha2.md</filename>
-    <filename>RELEASE_1.1.0-alpha1.md</filename>
-    <filename>RELEASE_1.0.8.md</filename>
-    <filename>RELEASE_1.0.7.md</filename>
   </files>
   <config>
     <fields name="params">

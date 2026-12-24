@@ -1,6 +1,6 @@
 <?php
 /**
- * BlackBrix OpenGraph v1.1.1 - lightweight Joomla 5/6 system plugin.
+ * BlackBrix OpenGraph v1.1.2 - lightweight Joomla 5/6 system plugin.
  * @license GPL-3.0-or-later
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -475,8 +475,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
                             $url = $popupHref;
                         } elseif ($useImg) {
                             // Disabled jcepopup recognition must not silently reuse its href.
-                            $url = $this->fullImageFromThumbnail($src)
-                                ?? ($isJcePopup ? $src : ($linkedImageHref ?? $src));
+                            $url = $isJcePopup ? $src : ($linkedImageHref ?? $src);
                         } else {
                             continue;
                         }
@@ -505,20 +504,6 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
             }
         }
         return null;
-    }
-
-    private function fullImageFromThumbnail(string $src): ?string
-    {
-        $parts = parse_url(html_entity_decode($src, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        if (!is_array($parts) || !str_ends_with(strtolower($parts['path'] ?? ''), '/fancybox/get_thumbnail.php')) {
-            return null;
-        }
-        parse_str($parts['query'] ?? '', $query);
-        $pic = $query['pic'] ?? null;
-        if (!is_string($pic) || !str_starts_with($pic, 'images/') || str_contains($pic, '..')) {
-            return null;
-        }
-        return $pic;
     }
 
     /**

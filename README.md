@@ -8,7 +8,7 @@
 
 BlackBrix OpenGraph is a lightweight **Joomla system plugin** that generates social sharing metadata for Joomla articles and other site pages. It supports Joomla article images, `{image-popup}` / `{image-gallery}` tags, legacy `{modal image="..."}` and `{modal gallery="..."}{/modal}` directives, JCE popup links, HTML images and optional per-article text/image overrides. It has no external API calls, no JavaScript requirement and no additional database tables.
 
-**Version:** 1.1.1 (stable)
+**Version:** 1.1.2 (stable)
 
 ## Requirements
 
@@ -21,9 +21,20 @@ BlackBrix OpenGraph is a lightweight **Joomla system plugin** that generates soc
 
 ## Tested Environments
 
-Version 1.1.1 was checked locally on Joomla 5.4.12 and 6.2.2 with PHP 8.5.14 and MariaDB 11.8.9, including updates from 1.1.0 and requests to article pages. Backward Compatibility 6 was disabled on Joomla 6. PHP 8.4 was outside this release's test matrix.
+### Version 1.1.2
 
-The following maintainer results apply to the **1.1.0 development series**.
+Before the packaging change, the maintainer ran 10 manual checks on each site, including a direct update from 1.1.0 to 1.1.2 and checks of image selection in article metadata. All 20 checks passed.
+
+| Joomla | PHP | Backward Compatibility 6 | Manual checks |
+| --- | --- | --- | --- |
+| 5.4.12 | 8.4.29 | Not applicable | 10/10 passed |
+| 6.2.2 | 8.5.14 | Disabled | 10/10 passed |
+
+The final installer passed local integration tests on Joomla 5.4.12 and 6.2.2 with PHP 8.5.14 and MariaDB 11.8.9. Backward Compatibility 6 was disabled on Joomla 6. Both systems passed a fresh installation and updates from 1.1.0, 1.1.1 and the earlier 1.1.2 test package. The updates preserved plugin settings and removed the old documentation. All 49 regression checks passed on each system after the direct update from 1.1.0.
+
+### Version 1.1.0 development series
+
+The maintainer reported the following results for the alpha releases.
 
 | Joomla | PHP | Backward Compatibility 6 | Test results |
 | --- | --- | --- | --- |
@@ -34,14 +45,16 @@ Other Joomla/PHP combinations have not been independently verified by these test
 
 ## Installation
 
-1. Download the **`plg_system_opengraph-1.1.1.zip`** attachment from this repository's **Releases** page. **Do not use GitHub's automatic “Source code (zip)” archive as the Joomla installer.**
+1. Download the **`plg_system_opengraph-1.1.2.zip`** attachment from this repository's **Releases** page. **Do not use GitHub's automatic “Source code (zip)” archive as the Joomla installer.**
 2. In Joomla, open **System → Install → Extensions** and upload the installer ZIP.
 3. Open **System → Manage → Plugins** (or the corresponding plugin manager), find **System - BlackBrix OpenGraph** and enable it.
 4. Open the plugin to configure its options; clear page caches when testing. Disable competing Open Graph generators to avoid duplicate metadata.
 
 ## Updating
 
-Back up the site first. Installing the new ZIP over a previous version updates the plugin without resetting its saved configuration. The extension identity remains `system/opengraph`.
+Back up the site first. Joomla removes the previously installed Markdown files and the plugin's `docs/` directory during the update. Move any personal files out of that directory beforehand. The documentation remains available in this repository.
+
+You can update directly from 1.1.0 or 1.1.1. Installing the new ZIP over a previous version updates the plugin without resetting its saved configuration. The extension identity remains `system/opengraph`.
 
 ## Uninstallation
 
@@ -85,10 +98,8 @@ See [Article overrides and examples](docs/ARTICLE_TAGS.md) for details and commo
 | **Detect `{image-gallery}` tags** | Yes | Inspect the local directory and choose the first eligible original in natural filename order; random modes do not change the result. |
 | **Detect legacy {modal} images and galleries** | Yes | Read `image` or select the first eligible original in a paired `gallery` tag. |
 | **Detect JCE popup image links** | Yes | Discover linked image from an `a.jcepopup` element containing an image. |
-| **Detect HTML img elements** | Yes | Discover images in `img src` and supported linked/thumbnail variants. |
-| ## Overview
-
-**Open Graph description length** | 200 | Limit for `og:description` (1–2000 UTF-8 characters, **plus** `…` if shortened). |
+| **Detect HTML img elements** | Yes | Use `img src` or the surrounding link to a supported image. |
+| **Open Graph description length** | 200 | Limit for `og:description` (1–2000 UTF-8 characters, **plus** `…` if shortened). |
 | **Twitter/X description length** | 200 | Separate limit for `twitter:description` (1–2000, plus ellipsis if shortened). |
 
 See [Configuration reference](docs/CONFIGURATION.md) for a description of **every** backend option, priorities and privacy implications.
@@ -160,6 +171,7 @@ Use the repository issue tracker for reproducible problems with anonymised examp
 - [Complete backend settings](docs/CONFIGURATION.md)
 - [Using `{opengraph_text}` and `{opengraph_pic}`](docs/ARTICLE_TAGS.md)
 - [Change history](CHANGELOG.md)
+- [v1.1.2 release notes](RELEASE_1.1.2.md)
 - [v1.1.1 release notes](RELEASE_1.1.1.md)
 - [v1.1.0 release notes](RELEASE_1.1.0.md)
 - [v1.1.0-alpha2 release notes](RELEASE_1.1.0-alpha2.md)

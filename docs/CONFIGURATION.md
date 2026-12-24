@@ -1,6 +1,6 @@
 # BlackBrix OpenGraph — backend configuration reference
 
-This guide describes all settings available in **System - BlackBrix OpenGraph 1.1.1** under the plugin's **OpenGraph settings** fieldset. Settings are saved in Joomla and survive normal updates.
+This guide describes all settings available in **System - BlackBrix OpenGraph 1.1.2** under the plugin's **OpenGraph settings** fieldset. Settings are saved in Joomla and survive normal updates.
 
 ## The basic settings
 
@@ -112,7 +112,7 @@ This detection works on article text saved in the database; it does not require 
 
 - **Default:** **Yes**
 
-Finds `<img src="...">` images in saved article text. For supported image links it may use the linked full-size image. It also recognizes a legacy Fancybox thumbnail endpoint used by the project's image markup. The image's `alt` text may be reused for `og:image:alt` and `twitter:image:alt`.
+Finds `<img src="...">` images in saved article text. When an ordinary link points directly to a supported image, OpenGraph uses its `href`. Otherwise it uses the stored `src` URL. If JCE recognition is disabled, an image inside a JCE popup uses `src` while HTML image detection remains enabled. The image's `alt` text may be reused for `og:image:alt` and `twitter:image:alt`.
 
 Images in HTML comments, scripts, styles, templates and this plugin's own valid metadata-only blocks are not considered. Text-image candidates are generally considered in document order, with the Joomla intro-display setting affecting whether introtext or fulltext gets priority.
 

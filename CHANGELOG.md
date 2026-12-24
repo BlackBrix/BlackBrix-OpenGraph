@@ -2,6 +2,14 @@
 
 All notable changes are documented here. Version numbers follow the `MAJOR.MINOR.PATCH` convention. The source repository starts with the first public release **1.0.7**; earlier versions were tested during development.
 
+## [1.1.2] — 2026-12-22
+
+### Changed
+
+- Remove site-specific image extraction from query parameters. For ordinary HTML images, prefer a supported image link and otherwise use the stored `src` URL. Preserve JCE detection, gallery exclusions and source priorities.
+- Update the German and English help text and correct the README configuration table.
+- Keep Markdown files and the `docs/` directory in the source repository. The Joomla installer includes only the manifest, plugin code, language files and `LICENSE`.
+
 ## [1.1.1] — 2026-12-22
 
 ### Fixed

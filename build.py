@@ -21,19 +21,6 @@ FILES = (
     "language/en-GB/plg_system_opengraph.ini",
     "language/en-GB/plg_system_opengraph.sys.ini",
     "LICENSE",
-    "README.md",
-    "CHANGELOG.md",
-    "SECURITY.md",
-    "DISCLAIMER.md",
-    "BUILD.md",
-    "RELEASE_1.1.1.md",
-    "RELEASE_1.1.0.md",
-    "RELEASE_1.1.0-alpha2.md",
-    "RELEASE_1.1.0-alpha1.md",
-    "RELEASE_1.0.8.md",
-    "RELEASE_1.0.7.md",
-    "docs/ARTICLE_TAGS.md",
-    "docs/CONFIGURATION.md",
 )
 
 
@@ -63,7 +50,10 @@ def main() -> int:
             declared.add((item.text or "").strip())
         elif item.tag == "folder":
             folder = (item.text or "").strip()
-            declared.update(f for f in FILES if f.startswith(folder + "/"))
+            members = {f for f in FILES if f.startswith(folder + "/")}
+            if not members:
+                raise ValueError(f"Folder not in the installer file list: {folder}")
+            declared.update(members)
         else:
             raise ValueError(f"Unrecognized manifest file entry: {item.tag}")
     if declared != set(FILES) - {"opengraph.xml"}:
