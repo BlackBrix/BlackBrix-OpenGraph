@@ -26,6 +26,7 @@ FILES = (
     "SECURITY.md",
     "DISCLAIMER.md",
     "BUILD.md",
+    "RELEASE_1.1.1.md",
     "RELEASE_1.1.0.md",
     "RELEASE_1.1.0-alpha2.md",
     "RELEASE_1.1.0-alpha1.md",

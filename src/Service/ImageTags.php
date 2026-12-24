@@ -1,6 +1,6 @@
 <?php
 /**
- * Read BlackBrix Image-Popup article tags without depending on that plugin.
+ * Read Image-Popup tags and legacy modal galleries without running third-party plugins.
  * No image files are changed, thumbnails are never generated.
  * @license GPL-3.0-or-later
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -29,30 +29,47 @@ final class ImageTags
         bool $detectPopup,
         bool $detectGallery,
         string $joomlaRoot,
-        string $joomlaUrlPath
+        string $joomlaUrlPath,
+        bool $detectModal = false
     ): array {
-        if ((!$detectPopup && !$detectGallery) || stripos($html, '{image-') === false) {
+        $scanModal = $detectModal && stripos($html, '{modal') !== false && stripos($html, 'gallery') !== false;
+        if (!$scanModal && ((!$detectPopup && !$detectGallery) || stripos($html, '{image-') === false)) {
             return [];
         }
 
         // The same protected HTML contexts as Image-Popup's Tags::replace().
         // Consume complete tags first, so shortcode-looking attribute values
         // cannot be treated as article-body directives.
-        $pattern = '~<!--.*?(?:-->|$)|<(head|script|style|textarea|pre|code|template|select|title|svg|math|noscript|iframe|xmp|a)\b(?:"[^"]*"|\'[^\']*\'|[^\'">])* >.*?</\1\s*>|<(?=[a-z/!?])(?:"[^"]*"|\'[^\']*\'|[^\'">])*>|\{image-(popup|gallery)(?=\s|&nbsp;|\})([^{}]{0,4096})\}~isx';
+        $pattern = '~<!--.*?(?:-->|$)|<(head|script|style|textarea|pre|code|template|select|title|svg|math|noscript|iframe|xmp|a)\b(?:"[^"]*"|\'[^\']*\'|[^\'">])* >.*?</\1\s*>|<(?=[a-z/!?])(?:"[^"]*"|\'[^\']*\'|[^\'">])*>'
+            . '|\{image-(popup|gallery)(?=\s|&nbsp;|\})([^{}]{0,4096})\}';
+        if ($scanModal) {
+            $pattern .= '|\{modal(?=\s|&(?:nbsp|\#160|\#x0*a0);|\xC2\xA0)([^{}]{1,4096})\}';
+        }
+        $pattern .= '~isx';
         if (!preg_match_all($pattern, $html, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL)) {
             return [];
         }
 
         $candidates = [];
         foreach ($matches as $match) {
-            if (!isset($match[3][0]) || !isset($match[2][0])) {
+            if (isset($match[4][0])) {
+                // Look ahead for the next modal boundary without consuming the
+                // label. Other Joomla tags inside the label are independent.
+                $after = $match[0][1] + strlen($match[0][0]);
+                if (!preg_match('~\{(/modal\s*\}|modal\b)~i', substr($html, $after, 4096), $boundary)
+                    || $boundary[1][0] !== '/') {
+                    continue;
+                }
+                $kind = 'modal';
+            } elseif (isset($match[2][0])) {
+                $kind = strtolower($match[2][0]);
+            } else {
                 continue;
             }
-            $kind = strtolower($match[2][0]);
             if (($kind === 'popup' && !$detectPopup) || ($kind === 'gallery' && !$detectGallery)) {
                 continue;
             }
-            $attributes = self::attributes($match[3][0], $kind);
+            $attributes = self::attributes($match[4][0] ?? $match[3][0], $kind);
             if ($attributes === null) {
                 continue;
             }
@@ -69,16 +86,19 @@ final class ImageTags
                 // position order; later galleries need not touch the disk.
                 $candidates[] = [
                     'offset' => $match[0][1], 'url' => '', 'alt' => '',
-                    'galleryPath' => $attributes['path'],
+                    'galleryPath' => $kind === 'modal' ? $attributes['gallery'] : $attributes['path'],
                 ];
             }
         }
         return $candidates;
     }
 
-    /** The accepted keys and quoting rules mirror Image-Popup alpha2. */
+    /** Keep Image-Popup keys strict. Old modal galleries allow extra quoted options. */
     private static function attributes(string $text, string $kind): ?array
     {
+        if ($kind === 'modal') {
+            $text = preg_replace('~&(?:#160|#x0*a0|nbsp);~i', ' ', $text) ?? $text;
+        }
         if (!preg_match('~=\s*(?:"|\')~', $text)) {
             $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         }
@@ -93,17 +113,21 @@ final class ImageTags
                 break;
             }
             if (!preg_match(
-                '~\G\s+([a-z][a-z-]*)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')~i',
+                '~\G\s+([a-z][a-z0-9_-]*)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')~i',
                 $text, $match, PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL, $pos
             )) {
                 return null;
             }
             $key = strtolower($match[1][0]);
-            if (array_key_exists($key, $out) || !in_array($key, $allowed, true)) {
+            if (array_key_exists($key, $out) || ($kind !== 'modal' && !in_array($key, $allowed, true))) {
                 return null;
             }
             $out[$key] = html_entity_decode($match[2][0] ?? $match[3][0], ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $pos += strlen($match[0][0]);
+        }
+        if ($kind === 'modal') {
+            // A legacy image attribute remains the single-image detector's job.
+            return !isset($out['image']) && trim($out['gallery'] ?? '') !== '' ? $out : null;
         }
         if ($kind === 'gallery') {
             if (trim($out['path'] ?? '') === '' || trim($out['group'] ?? '') === ''

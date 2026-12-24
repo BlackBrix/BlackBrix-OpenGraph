@@ -1,6 +1,6 @@
 <?php
 /**
- * BlackBrix OpenGraph v1.1.0 - lightweight Joomla 5/6 system plugin.
+ * BlackBrix OpenGraph v1.1.1 - lightweight Joomla 5/6 system plugin.
  * @license GPL-3.0-or-later
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -418,10 +418,10 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
         bool $useGallery = false
     ): ?array {
         $candidates = ImageTags::candidates(
-            $html, $usePopup, $useGallery, JPATH_ROOT, Uri::root(true)
+            $html, $usePopup, $useGallery, JPATH_ROOT, Uri::root(true), $useModal
         );
 
-        // All supported {modal} variations share the same image="..." attribute.
+        // Keep the original single-image parser, including unpaired opening tags.
         if ($useModal && preg_match_all('~\{modal\b([^}]*)\}~i', $html, $modals, PREG_OFFSET_CAPTURE)) {
             foreach ($modals[1] as $i => $attributes) {
                 if (preg_match('~(?:^|\s)image\s*=\s*(["\x27])(.*?)\1~is', $attributes[0], $match)) {
@@ -510,7 +510,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
     private function fullImageFromThumbnail(string $src): ?string
     {
         $parts = parse_url(html_entity_decode($src, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        if (!is_array($parts) || !str_ends_with(strtolower($parts['path'] ?? ''), '/_custom_php_/fancybox/get_thumbnail.php')) {
+        if (!is_array($parts) || !str_ends_with(strtolower($parts['path'] ?? ''), '/fancybox/get_thumbnail.php')) {
             return null;
         }
         parse_str($parts['query'] ?? '', $query);

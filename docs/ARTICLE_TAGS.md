@@ -42,7 +42,7 @@ Do **not** use a full URL, a leading `/`, a filesystem path, or a fragment ident
 
 ## Automatic detection of `{modal}` images
 
-The existing **Detect `{modal image="..."}` tags** backend option supports
+The existing **Detect legacy {modal} images and galleries** backend option supports
 parent-directory image paths without requiring an explicit `{opengraph_pic}`.
 For Joomla installed at `https://example.org/cms/`:
 
@@ -62,6 +62,17 @@ Joomla site where the plugin is installed. For instance, on
 `https://staging.example.org/shared/photos/gallery-image.jpg` — not to
 `https://example.org/shared/photos/gallery-image.jpg`. The plugin does not
 check that the file exists. This automatic `{modal}` behavior predates 1.0.8.
+
+## Legacy modal galleries (since 1.1.1)
+
+```text
+{modal gallery="images/photos/event"}{/modal}
+{modal thumbnail-width='160' gallery='../shared/Summer &amp; Autumn/'}View photos{/modal}
+```
+
+Enable **Detect images in article text** and **Detect legacy {modal} images and galleries**. The separate `{image-gallery}` switch may remain off. Use a quoted local directory and the closing `{/modal}` tag. Extra quoted parameters are allowed in any order. A short label may include other Joomla tags. Do not nest modal tags. An explicit `image` parameter retains single-image handling.
+
+The first suitable JPEG, PNG, GIF or WebP original in natural filename order wins. Hidden files, links, subfolders and `_resized` directories are excluded. Use a path relative to Joomla, including permitted leading `../` for public sibling directories. Absolute paths and remote URLs are unsupported for galleries. If a folder is missing, empty or rejected, OpenGraph tries the next source. The article title supplies the alternative text.
 
 ## Automatic detection of HTML images and JCE popups
 

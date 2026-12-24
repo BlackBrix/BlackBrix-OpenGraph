@@ -2,6 +2,17 @@
 
 All notable changes are documented here. Version numbers follow the `MAJOR.MINOR.PATCH` convention. The source repository starts with the first public release **1.0.7**; earlier versions were tested during development.
 
+## [1.1.1] — 2026-12-22
+
+### Fixed
+
+- Recognise paired legacy `{modal gallery="..."}{/modal}` tags in the article text. Reuse the read-only local gallery scanner and the existing modal switch. Keep source order, image priorities and fallback behaviour.
+- Match the legacy Fancybox thumbnail endpoint without embedding an installation-specific parent directory.
+
+### Changed
+
+- Clarify the existing modal setting in German and English. Document gallery migration, requirements and update behaviour.
+
 ## [1.1.0] — 2026-12-12 — Stable release
 
 ### Added

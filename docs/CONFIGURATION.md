@@ -1,6 +1,6 @@
 # BlackBrix OpenGraph — backend configuration reference
 
-This guide describes all settings available in **System - BlackBrix OpenGraph 1.1.0** under the plugin's **OpenGraph settings** fieldset. Settings are saved in Joomla and survive normal updates.
+This guide describes all settings available in **System - BlackBrix OpenGraph 1.1.1** under the plugin's **OpenGraph settings** fieldset. Settings are saved in Joomla and survive normal updates.
 
 ## The basic settings
 
@@ -81,17 +81,20 @@ Parses the original path in the `image` parameter of a valid `{image-popup image
 
 Requires valid `path` and `group` attributes. Scans only one readable local public directory for eligible, non-hidden JPEG, PNG, GIF or WebP originals. Sorts filenames naturally and picks the first valid image. The gallery modes `all`, `random` and `random_all` never randomize OpenGraph. Does not read nested folders or symbolic links. Needs filesystem-to-public-URL mapping and does not depend on the Image-Popup plugin or its settings. Image-Popup may apply additional custom directory and image-size restrictions which OpenGraph does not import.
 
-### 9. Detect `{modal image="..."}` tags
+### 9. Detect legacy {modal} images and galleries
 
 - **Default:** **Yes**
 
 Finds images in saved article text using a directive such as:
 
 ```text
-{modal image="images/photos/example.jpg" title="My photo"}
+{modal image="images/photos/example.jpg" title="My photo"}{/modal}
+{modal gallery="images/photos/event" thumbnail-width="160"}{/modal}
 ```
 
 Additional parameters are allowed. The directive's `image` attribute supplies the original image path. It is not necessary for the modal itself to be executed during metadata extraction.
+
+For a paired `{modal gallery="..."}{/modal}` directive the plugin reads the first suitable local original in natural filename order using the same file checks as option 8. No group is required. Option 9 controls both legacy forms even when option 8 is off. Option 6 must be enabled.
 
 ### 10. Detect JCE popup image links
 

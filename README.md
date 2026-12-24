@@ -1,16 +1,29 @@
 # BlackBrix OpenGraph
 
+## Overview
+
 **Open Graph and Twitter/X Card metadata for Joomla 5 and 6.**
 
-BlackBrix OpenGraph is a lightweight **Joomla system plugin** that generates social sharing metadata for Joomla articles and other site pages. It supports Joomla article images, `{image-popup}` / `{image-gallery}` tags, legacy `{modal image="..."}` directives, JCE popup links, HTML images and optional per-article text/image overrides. It has no external API calls, no JavaScript requirement and no additional database tables.
+## Features
 
-**Version:** 1.1.0 (stable)  
-**Requirements:** Joomla 5.4.x or 6.2.x; PHP 8.4.x or 8.5.x; PHP `dom` and `mbstring`; readable local image directories for gallery detection.  
+BlackBrix OpenGraph is a lightweight **Joomla system plugin** that generates social sharing metadata for Joomla articles and other site pages. It supports Joomla article images, `{image-popup}` / `{image-gallery}` tags, legacy `{modal image="..."}` and `{modal gallery="..."}{/modal}` directives, JCE popup links, HTML images and optional per-article text/image overrides. It has no external API calls, no JavaScript requirement and no additional database tables.
+
+**Version:** 1.1.1 (stable)
+
+## Requirements
+
+- Joomla 5.4.x or 6.2.x with PHP 8.4.x or 8.5.x and Joomla's standard PHP requirements, including DOM/libxml, JSON, ctype and mbstring.
+- A database supported by the installed Joomla version. The plugin uses Joomla's database driver and existing tables. The integration checks below used MariaDB.
+- Public gallery directories readable by PHP, with a matching filesystem and URL layout.
+- No third-party extensions or Backward Compatibility 6 plugin required.
+
 **License:** GPL-3.0-or-later (see [`LICENSE`](LICENSE))
 
-## Tested environments
+## Tested Environments
 
-The maintainer successfully tested the new features and backward compatibility in these environments:
+Version 1.1.1 was checked locally on Joomla 5.4.12 and 6.2.2 with PHP 8.5.14 and MariaDB 11.8.9, including updates from 1.1.0 and requests to article pages. Backward Compatibility 6 was disabled on Joomla 6. PHP 8.4 was outside this release's test matrix.
+
+The following maintainer results apply to the **1.1.0 development series**.
 
 | Joomla | PHP | Backward Compatibility 6 | Test results |
 | --- | --- | --- | --- |
@@ -21,14 +34,20 @@ Other Joomla/PHP combinations have not been independently verified by these test
 
 ## Installation
 
-1. Download the **`plg_system_opengraph-1.1.0.zip`** attachment from this repository's **Releases** page. **Do not use GitHub's automatic “Source code (zip)” archive as the Joomla installer.**
+1. Download the **`plg_system_opengraph-1.1.1.zip`** attachment from this repository's **Releases** page. **Do not use GitHub's automatic “Source code (zip)” archive as the Joomla installer.**
 2. In Joomla, open **System → Install → Extensions** and upload the installer ZIP.
 3. Open **System → Manage → Plugins** (or the corresponding plugin manager), find **System - BlackBrix OpenGraph** and enable it.
 4. Open the plugin to configure its options; clear page caches when testing. Disable competing Open Graph generators to avoid duplicate metadata.
 
-Installing the new ZIP over a previous version updates the plugin without resetting its saved configuration. The extension identity remains `system/opengraph`.
+## Updating
 
-## Quick start
+Back up the site first. Installing the new ZIP over a previous version updates the plugin without resetting its saved configuration. The extension identity remains `system/opengraph`.
+
+## Uninstallation
+
+In **System → Manage → Extensions**, select **System - BlackBrix OpenGraph** and uninstall it. Article text is preserved. Remove any remaining OpenGraph override blocks from articles to prevent them appearing as plain text.
+
+## Usage
 
 No article changes are required. The plugin automatically generates Open Graph metadata and Twitter/X Card tags. To override a specific article's description or sharing image, add these optional directives to the article's **introtext or fulltext**:
 
@@ -64,10 +83,12 @@ See [Article overrides and examples](docs/ARTICLE_TAGS.md) for details and commo
 | **Detect images in article text** | Yes | Master switch for all five text-image detectors below. |
 | **Detect `{image-popup}` tags** | Yes | Use the original image from `image`, never a thumbnail; optional `alt` is used as image alt text. |
 | **Detect `{image-gallery}` tags** | Yes | Inspect the local directory and choose the first eligible original in natural filename order; random modes do not change the result. |
-| **Detect `{modal image="..."}` tags** | Yes | Discover image paths in stored `{modal}` directives. |
+| **Detect legacy {modal} images and galleries** | Yes | Read `image` or select the first eligible original in a paired `gallery` tag. |
 | **Detect JCE popup image links** | Yes | Discover linked image from an `a.jcepopup` element containing an image. |
 | **Detect HTML img elements** | Yes | Discover images in `img src` and supported linked/thumbnail variants. |
-| **Open Graph description length** | 200 | Limit for `og:description` (1–2000 UTF-8 characters, **plus** `…` if shortened). |
+| ## Overview
+
+**Open Graph description length** | 200 | Limit for `og:description` (1–2000 UTF-8 characters, **plus** `…` if shortened). |
 | **Twitter/X description length** | 200 | Separate limit for `twitter:description` (1–2000, plus ellipsis if shortened). |
 
 See [Configuration reference](docs/CONFIGURATION.md) for a description of **every** backend option, priorities and privacy implications.
@@ -85,7 +106,15 @@ An **empty or invalid** `{opengraph_pic}` intentionally prevents any other image
 
 For home, category, archive and other non-article pages, the plugin uses Joomla's document title/description and the optional fallback image.
 
-## Image-Popup and gallery tags (new in 1.1.0)
+## Legacy modal galleries
+
+```text
+{modal gallery="images/photos/event" thumbnail-width="160"}{/modal}
+```
+
+Since 1.1.1, the **modal** switch covers both legacy single images and paired galleries. A gallery needs no group. OpenGraph uses the same natural ordering and local file checks as for `{image-gallery}`. The two switches are independent. If the directory yields no usable image, the search continues. See [article examples](docs/ARTICLE_TAGS.md).
+
+## Image-Popup and gallery tags (introduced in 1.1.0)
 
 Both tag types are read from the **saved article text**, before the Image-Popup plugin renders thumbnails. OpenGraph therefore uses the original image path. Examples:
 
@@ -100,7 +129,11 @@ The `image-gallery` tag requires `path` and `group`. The plugin independently sc
 
 Old `{modal}` and JCE popup detection remains enabled for a gradual migration. In mixed article content, the first eligible source in the preferred article text takes priority, regardless of shortcode format.
 
-## Privacy and access control
+## Build from Source
+
+Run `python3 build.py` from the repository root with Python 3.9 or later. See [BUILD.md](BUILD.md) for Windows and Linux.
+
+## Security
 
 The plugin reads saved article text directly for metadata. It checks current user view levels, article/category publication state, parent-category access, publication windows and active language when the language filter is enabled. Social crawlers generally visit as guests; metadata from access-restricted articles is not generated for a guest.
 
@@ -118,11 +151,16 @@ See [`SECURITY.md`](SECURITY.md) and the configuration reference. The plugin doe
 
 These are results from specific tested configurations, not a penetration test or a universal security guarantee.
 
+## Support
+
+Use the repository issue tracker for reproducible problems with anonymised examples. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
 ## Documentation
 
 - [Complete backend settings](docs/CONFIGURATION.md)
 - [Using `{opengraph_text}` and `{opengraph_pic}`](docs/ARTICLE_TAGS.md)
 - [Change history](CHANGELOG.md)
+- [v1.1.1 release notes](RELEASE_1.1.1.md)
 - [v1.1.0 release notes](RELEASE_1.1.0.md)
 - [v1.1.0-alpha2 release notes](RELEASE_1.1.0-alpha2.md)
 - [v1.1.0-alpha1 release notes](RELEASE_1.1.0-alpha1.md)
