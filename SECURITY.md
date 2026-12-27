@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-- **1.1.2** is the current stable release.
+- **1.1.3** is the current stable release.
 - **1.1.1** introduced support for legacy modal galleries.
 - **1.1.0** introduced Image-Popup support. Maintainer-reported functional and regression tests passed on Joomla 5.4.x / PHP 8.4.x and Joomla 6.2.x / PHP 8.5.x; **Backward Compatibility 6 was disabled in all Joomla 6 tests**.
 - **1.1.0-alpha1 / 1.1.0-alpha2:** superseded test releases; update to the stable version.
@@ -12,7 +12,7 @@ Apply the latest security updates for Joomla, PHP and the web server.
 
 ## Security Measures
 
-Article metadata is gathered only after access and publication checks for the current Joomla user, including authorized view levels, category and ancestor access, publication windows, and active content language when the language filter is enabled. Unknown paired plugin blocks are omitted from automatic descriptions by default, including their content.
+Article metadata is gathered only after access and publication checks for the current Joomla user, including authorized view levels, category and ancestor access, publication windows, and active content language when the language filter is enabled. The default description filter removes recognized pairs of foreign shortcodes and their contents, including nested pairs of the same name. Use only public material in explicit overrides. Check the generated metadata before sharing a page.
 
 Explicit `{opengraph_pic}` accepts only local relative image URLs, including limited leading literal `../` segments. Invalid overrides do not fall back to another source. The new `{image-popup}` reader validates tag parameters and local relative original paths; it does not fetch image files. The shared `{image-gallery}` and `{modal gallery="..."}{/modal}` reader checks a local directory against its public URL root, excludes hidden names, symlinks, `_resized` and common Joomla system directories, validates extension/MIME/dimensions, and stops at the first valid original in natural order. It does not recursively scan, create files, use remote requests or introduce database tables.
 

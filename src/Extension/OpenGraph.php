@@ -1,6 +1,6 @@
 <?php
 /**
- * BlackBrix OpenGraph v1.1.2 - lightweight Joomla 5/6 system plugin.
+ * BlackBrix OpenGraph v1.1.3 - lightweight Joomla 5/6 system plugin.
  * @license GPL-3.0-or-later
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -9,17 +9,19 @@ namespace BlackBrix\Plugin\System\OpenGraph\Extension;
 defined('_JEXEC') or die;
 
 use DOMDocument;
-use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
 use Joomla\CMS\Event\Application\BeforeCompileHeadEvent;
 use Joomla\CMS\Event\Content\ContentPrepareEvent;
-use Joomla\Database\DatabaseInterface;
+use Joomla\Database\DatabaseAwareInterface;
+use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Event\SubscriberInterface;
 use BlackBrix\Plugin\System\OpenGraph\Service\ImageTags;
 
-final class OpenGraph extends CMSPlugin implements SubscriberInterface
+final class OpenGraph extends CMSPlugin implements SubscriberInterface, DatabaseAwareInterface
 {
+    use DatabaseAwareTrait;
+
     private const FALLBACK_IMAGE = '';
     // Legacy app ID intentionally omitted. Add only if currently required and valid.
     private const FACEBOOK_APP_ID = '';
@@ -355,10 +357,10 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
             return null;
         }
         $allowed = implode(',', $levels);
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $now = $db->quote(Factory::getDate()->toSql());
+        $db = $this->getDatabase();
+        $now = $db->quote(gmdate($db->getDateFormat()));
         $nullDate = $db->quote($db->getNullDate());
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select('a.title, a.introtext, a.fulltext, a.images, a.attribs, a.metadesc, a.created, a.modified, a.publish_up, c.title AS category_title')
             ->from($db->quoteName('#__content', 'a'))
             ->innerJoin($db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
@@ -646,6 +648,61 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
     }
 
     /**
+     * Track nesting by name so standalone tags cannot interrupt another
+     * block. Extend each outer range through its last matching closer.
+     * Merge overlapping ranges in source order without rescanning the text.
+     */
+    private function removePairedShortcodes(string $text): string
+    {
+        $pattern = '~\{(?:([a-z][a-z0-9_.:-]*)(?:\s+[^{}]*)?|/([a-z][a-z0-9_.:-]*))\}~i';
+        $offset = 0;
+        $pending = [];
+        $ranges = [];
+        while (preg_match($pattern, $text, $match, PREG_OFFSET_CAPTURE, $offset)) {
+            [$token, $start] = $match[0];
+            $offset = $start + strlen($token);
+            if (!isset($match[2])) {
+                $name = strtolower($match[1][0]);
+                if (!isset($pending[$name])) {
+                    $pending[$name] = ['start' => $start, 'depth' => 0];
+                    $ranges[$start] = null;
+                }
+                ++$pending[$name]['depth'];
+                continue;
+            }
+
+            $name = strtolower($match[2][0]);
+            if (isset($pending[$name])) {
+                $ranges[$pending[$name]['start']] = $offset;
+                if (--$pending[$name]['depth'] === 0) {
+                    unset($pending[$name]);
+                }
+            }
+        }
+
+        // An unclosed access-control block may protect the rest of the text.
+        foreach (['onlymembers', 'members', 'private', 'restricted', 'restrict', 'access', 'membership'] as $name) {
+            if (isset($pending[$name])) {
+                $ranges[$pending[$name]['start']] = strlen($text);
+            }
+        }
+
+        $result = '';
+        $cursor = 0;
+        foreach ($ranges as $start => $end) {
+            if ($end === null) {
+                continue;
+            }
+            if ($start >= $cursor) {
+                $result .= substr($text, $cursor, $start - $cursor) . ' ';
+            }
+            $cursor = max($cursor, $end);
+        }
+
+        return $cursor === 0 ? $text : $result . substr($text, $cursor);
+    }
+
+    /**
      * By default redact *paired* foreign plugin shortcodes including their
      * content. Unknown plugins may contain access-controlled text. Sites that
      * know their shortcodes only format public text can opt into legacy mode.
@@ -654,17 +711,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface
     {
         $preserve = (bool) $this->params->get('preserve_shortcode_text', 0);
         if (!$preserve) {
-            $pair = '~\{([a-z][a-z0-9_.:-]*)(?:\s+[^{}]*?)?\}[\s\S]*?\{/\1\}~i';
-            // Repeated removal handles adjacent and nested paired directives.
-            do {
-                $text = preg_replace($pair, ' ', $text, -1, $count) ?? $text;
-            } while ($count > 0);
-            // Known access-control openers without a matching closer must not
-            // expose their trailing content if their shortcode is malformed.
-            $text = preg_replace(
-                '~\{(?:onlymembers|members|private|restricted|restrict|access|membership)(?:\s+[^{}]*?)?\}[\s\S]*$~i',
-                ' ', $text
-            ) ?? $text;
+            $text = $this->removePairedShortcodes($text);
         }
         return preg_replace('~\{/?[a-z][a-z0-9_.:-]*(?:\s+[^{}]*?)?\}~i', ' ', $text) ?? $text;
     }

@@ -2,6 +2,19 @@
 
 All notable changes are documented here. Version numbers follow the `MAJOR.MINOR.PATCH` convention. The source repository starts with the first public release **1.0.7**; earlier versions were tested during development.
 
+## [1.1.3] — 2026-12-26
+
+### Fixed
+
+- Include the version date in Joomla's extension manager and validate it when building the installer.
+- Pass only configuration to the Joomla plugin constructor. Inject the database through the service provider and use `createQuery()`.
+- Format the UTC publication cutoff with the database driver’s date format. This avoids indirect calls to deprecated Joomla factories.
+- Skip files too short to contain the image dimensions before calling `getimagesize()`.
+
+### Security
+
+- Keep the entire outer block out of automatic descriptions when a paired shortcode contains another pair with the same name. The existing opt-in setting for retaining block text is unchanged.
+
 ## [1.1.2] — 2026-12-22
 
 ### Changed

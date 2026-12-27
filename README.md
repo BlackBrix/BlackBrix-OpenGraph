@@ -8,7 +8,7 @@
 
 BlackBrix OpenGraph is a lightweight **Joomla system plugin** that generates social sharing metadata for Joomla articles and other site pages. It supports Joomla article images, `{image-popup}` / `{image-gallery}` tags, legacy `{modal image="..."}` and `{modal gallery="..."}{/modal}` directives, JCE popup links, HTML images and optional per-article text/image overrides. It has no external API calls, no JavaScript requirement and no additional database tables.
 
-**Version:** 1.1.2 (stable)
+**Version:** 1.1.3 (stable)
 
 ## Requirements
 
@@ -20,6 +20,12 @@ BlackBrix OpenGraph is a lightweight **Joomla system plugin** that generates soc
 **License:** GPL-3.0-or-later (see [`LICENSE`](LICENSE))
 
 ## Tested Environments
+
+### Version 1.1.3
+
+Local integration tests used Joomla 5.4.12 and Joomla 6.2.2 with PHP 8.5.14 and MariaDB 11.8.9. Backward Compatibility 6 was disabled on Joomla 6. Both installations passed a clean install, removal and direct updates from 1.1.0, 1.1.1 and 1.1.2. All 13 settings were preserved.
+
+Each installation passed 49 regression cases, 18 additional image selection checks and 23 checks covering descriptions, metadata and access. The 49 regression cases produced identical HTTP status codes and social metadata on 1.1.2 and 1.1.3. Separate tests verified the fix for nested blocks. PHP 8.4 remains supported and was outside this test run.
 
 ### Version 1.1.2
 
@@ -45,16 +51,16 @@ Other Joomla/PHP combinations have not been independently verified by these test
 
 ## Installation
 
-1. Download the **`plg_system_opengraph-1.1.2.zip`** attachment from this repository's **Releases** page. **Do not use GitHub's automatic “Source code (zip)” archive as the Joomla installer.**
+1. Download the **`plg_system_opengraph-1.1.3.zip`** attachment from this repository's **Releases** page. **Do not use GitHub's automatic “Source code (zip)” archive as the Joomla installer.**
 2. In Joomla, open **System → Install → Extensions** and upload the installer ZIP.
 3. Open **System → Manage → Plugins** (or the corresponding plugin manager), find **System - BlackBrix OpenGraph** and enable it.
-4. Open the plugin to configure its options; clear page caches when testing. Disable competing Open Graph generators to avoid duplicate metadata.
+4. Open the plugin to configure its options. Clear page caches when testing. Disable competing Open Graph generators to avoid duplicate metadata.
 
 ## Updating
 
-Back up the site first. Joomla removes the previously installed Markdown files and the plugin's `docs/` directory during the update. Move any personal files out of that directory beforehand. The documentation remains available in this repository.
+Back up the site first. When upgrading an older package that installed documentation, Joomla removes the previously installed Markdown files and the plugin's `docs/` directory during the update. Move any personal files out of that directory beforehand. The documentation remains available in this repository.
 
-You can update directly from 1.1.0 or 1.1.1. Installing the new ZIP over a previous version updates the plugin without resetting its saved configuration. The extension identity remains `system/opengraph`.
+You can update directly from 1.1.0, 1.1.1 or 1.1.2. Installing the new ZIP over a previous version updates the plugin without resetting its saved configuration. The extension identity remains `system/opengraph`.
 
 ## Uninstallation
 
@@ -148,7 +154,7 @@ Run `python3 build.py` from the repository root with Python 3.9 or later. See [B
 
 The plugin reads saved article text directly for metadata. It checks current user view levels, article/category publication state, parent-category access, publication windows and active language when the language filter is enabled. Social crawlers generally visit as guests; metadata from access-restricted articles is not generated for a guest.
 
-**Important:** Unknown third-party plugin blocks may hide text based on user identity. By default the plugin removes paired foreign `{plugin}...{/plugin}` blocks **with their text** from automatic social descriptions. Only enable the unsafe compatibility option if all enclosed content is public. For a predictable public summary, prefer `{opengraph_text}`.
+**Important:** Unknown third-party plugin blocks may hide text based on user identity. By default the plugin removes paired foreign `{plugin}...{/plugin}` blocks **with their text** from automatic social descriptions. This includes nested pairs that use the same name. Only enable the unsafe compatibility option if all enclosed content is public. For a predictable public summary, prefer `{opengraph_text}`.
 
 See [`SECURITY.md`](SECURITY.md) and the configuration reference. The plugin does not inspect remote image contents or guarantee social-network cache refresh. New gallery detection checks local candidate file types, sizes and dimensions, but does not guarantee their HTTP availability or social-network suitability.
 
@@ -171,6 +177,7 @@ Use the repository issue tracker for reproducible problems with anonymised examp
 - [Complete backend settings](docs/CONFIGURATION.md)
 - [Using `{opengraph_text}` and `{opengraph_pic}`](docs/ARTICLE_TAGS.md)
 - [Change history](CHANGELOG.md)
+- [v1.1.3 release notes](RELEASE_1.1.3.md)
 - [v1.1.2 release notes](RELEASE_1.1.2.md)
 - [v1.1.1 release notes](RELEASE_1.1.1.md)
 - [v1.1.0 release notes](RELEASE_1.1.0.md)

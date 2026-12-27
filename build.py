@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build a reproducible Joomla installer from the explicit source-file allowlist."""
 
+from datetime import date
 from pathlib import Path
 import re
 import sys
@@ -26,24 +27,37 @@ FILES = (
 
 def main() -> int:
     try:
-        version = ET.parse(MANIFEST).getroot().findtext("version", "").strip()
+        manifest_bytes = MANIFEST.read_bytes()
+        manifest_root = ET.fromstring(manifest_bytes)
     except (OSError, ET.ParseError) as exc:
         raise ValueError(f"Invalid Joomla manifest: {exc}") from exc
+    version = manifest_root.findtext("version", "").strip()
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)[0-9]+)?", version):
         raise ValueError(f"Unsupported manifest version: {version!r}")
+
+    # A rebuild must preserve the version date, even on a different day.
+    dates = manifest_root.findall("creationDate")
+    if len(dates) != 1 or len(dates[0]):
+        raise ValueError("Expected exactly one plain-text <creationDate> in the manifest")
+    value = dates[0].text or ""
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ValueError("Expected <creationDate> in YYYY-MM-DD format")
+    try:
+        date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError(f"Invalid calendar date in <creationDate>: {value}") from exc
 
     payload = {}
     for relative in FILES:
         path = ROOT / relative
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Missing or unsafe installer file: {relative}")
-        data = path.read_bytes()
+        data = manifest_bytes if path == MANIFEST else path.read_bytes()
         if relative in {"LICENSE", "opengraph.xml"} and not data:
             raise ValueError(f"Empty required installer file: {relative}")
         payload[relative] = data
 
     # Verify the manifest file inventory matches the explicit build whitelist.
-    manifest_root = ET.parse(MANIFEST).getroot()
     declared = set()
     for item in manifest_root.findall("./files/*"):
         if item.tag == "filename":

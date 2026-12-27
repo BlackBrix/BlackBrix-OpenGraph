@@ -8,16 +8,14 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
-use Joomla\Event\DispatcherInterface;
+use Joomla\Database\DatabaseInterface;
 
 return new class implements ServiceProviderInterface {
     public function register(Container $container): void
     {
         $container->set(PluginInterface::class, static function (Container $container): PluginInterface {
-            $plugin = new OpenGraph(
-                $container->get(DispatcherInterface::class),
-                (array) PluginHelper::getPlugin('system', 'opengraph')
-            );
+            $plugin = new OpenGraph((array) PluginHelper::getPlugin('system', 'opengraph'));
+            $plugin->setDatabase($container->get(DatabaseInterface::class));
             $plugin->setApplication(Factory::getApplication());
             return $plugin;
         });

@@ -1,6 +1,6 @@
 # BlackBrix OpenGraph — backend configuration reference
 
-This guide describes all settings available in **System - BlackBrix OpenGraph 1.1.2** under the plugin's **OpenGraph settings** fieldset. Settings are saved in Joomla and survive normal updates.
+This guide describes all settings available in **System - BlackBrix OpenGraph 1.1.3** under the plugin's **OpenGraph settings** fieldset. Settings are saved in Joomla and survive normal updates.
 
 ## The basic settings
 
@@ -51,7 +51,7 @@ Visible introduction. Visible ending.
 
 **Yes:** Removes the `{members}` / `{/members}` instructions but retains the text between them. This restores the older v1.0.6-style behavior and can expose text that another plugin would normally hide. Only set this to Yes when you know **all** these blocks contain public text.
 
-The plugin cannot interpret arbitrary content plugins' access rules. This option affects automatic metadata extraction; it does **not** grant or revoke Joomla article access and does not rewrite the stored article. A public `{opengraph_text}` override is safer when the visible content includes access-restricted plugin blocks.
+Nested pairs of the same name are removed as one block by default. An unclosed recognized access-control tag can also hide the remaining text from the description. The plugin cannot interpret arbitrary content plugins' access rules. This option affects automatic metadata extraction; it does **not** grant or revoke Joomla article access and does not rewrite the stored article. A public `{opengraph_text}` override is safer when the visible content includes access-restricted plugin blocks.
 
 ## Article image detection
 

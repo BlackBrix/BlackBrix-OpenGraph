@@ -269,7 +269,8 @@ final class ImageTags
                 continue;
             }
             $bytes = @filesize($file);
-            if ($bytes === false || $bytes <= 0 || $bytes > self::MAX_FILE_BYTES) {
+            // Even a GIF needs ten bytes for its signature and both dimensions.
+            if ($bytes === false || $bytes < 10 || $bytes > self::MAX_FILE_BYTES) {
                 continue;
             }
             $info = @getimagesize($file);
