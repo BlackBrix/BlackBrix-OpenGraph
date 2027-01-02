@@ -11,6 +11,11 @@ defined('_JEXEC') or die;
 
 final class ImageTags
 {
+    // Match separators in place. Candidate offsets must refer to the original
+    // article bytes so that HTML, JCE and shortcode images sort together.
+    private const EXTRA_SPACE = '(?:\xC2\xA0|\xE2\x80\xAF|&(?:nbsp|NonBreakingSpace|\#0*(?:160|8239)|\#x0*(?:a0|202f));)';
+    public const TAG_SPACE = '(?:\s|' . self::EXTRA_SPACE . ')';
+
     private const IMAGE_MIMES = [
         'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png',
         'gif' => 'image/gif', 'webp' => 'image/webp',
@@ -18,6 +23,66 @@ final class ImageTags
     private const MAX_ENTRIES = 10000;
     private const MAX_FILE_BYTES = 83886080; // 80 MiB (Image-Popup's file limit).
     private const MAX_PIXELS = 60000000; // Conservative default used by Image-Popup.
+
+    /** Remove padding only. Never collapse spaces inside a filename. */
+    public static function trimPath(string $value): string
+    {
+        $space = self::TAG_SPACE;
+        $value = preg_replace('~\A' . $space . '++|' . $space . '++\z~i', '', $value) ?? $value;
+        return mb_trim($value, encoding: 'UTF-8');
+    }
+
+    /** Encode literal filename spaces without re-encoding existing percent escapes. */
+    public static function encodeSpaces(string $url): string
+    {
+        return preg_replace_callback(
+            '~\p{Zs}+~u',
+            static fn (array $match): string => rawurlencode($match[0]),
+            $url
+        ) ?? $url;
+    }
+
+    /**
+     * Accept quoted image attributes in old modal tags, including unpaired
+     * opening tags. Ignore image-like text inside other quoted attributes.
+     */
+    public static function modalImage(string $attributes): ?string
+    {
+        $space = self::TAG_SPACE;
+        if (!preg_match('~=' . $space . '*(?:"|\')~i', $attributes)) {
+            $attributes = html_entity_decode($attributes, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+        $pattern = '~(?:"[^"]*"|\'[^\']*\')(*SKIP)(*F)|(?:^|' . $space . ')image'
+            . $space . '*=' . $space . '*(["\x27])(.*?)\1~is';
+        return preg_match($pattern, $attributes, $match) ? self::trimPath($match[2]) : null;
+    }
+
+    /**
+     * Tolerate editor separators in link and image markup on the DOM input
+     * copy only. Protect quoted values and keep the original byte offsets.
+     */
+    public static function htmlForImages(string $html): string
+    {
+        if (!preg_match('~' . self::EXTRA_SPACE . '~i', $html)) {
+            return $html;
+        }
+        $quoted = '"[^"]*"|\'[^\']*\'';
+        $tags = '~<([a-z][a-z0-9:-]*)(?:' . $quoted . '|[^<>"\']++)*>~i';
+        return preg_replace_callback($tags, static function (array $tag) use ($quoted): string {
+            if (!in_array(strtolower($tag[1]), ['a', 'img'], true)) {
+                return $tag[0];
+            }
+            // Only replace syntax gaps. A space inside an unquoted filename
+            // followed by ordinary filename text must remain part of the URL.
+            $gap = '~(?:' . $quoted . ')(*SKIP)(*F)|' . self::EXTRA_SPACE
+                . '(?=' . self::TAG_SPACE . '*(?:[a-z_:][a-z0-9_.:-]*' . self::TAG_SPACE . '*=|[="\x27>]|/>))~i';
+            return preg_replace_callback(
+                $gap,
+                static fn (array $m): string => str_repeat(' ', strlen($m[0])),
+                $tag[0]
+            ) ?? $tag[0];
+        }, $html) ?? $html;
+    }
 
     /**
      * Return eligible candidates with source-text offsets. The text-image
@@ -41,9 +106,9 @@ final class ImageTags
         // Consume complete tags first, so shortcode-looking attribute values
         // cannot be treated as article-body directives.
         $pattern = '~<!--.*?(?:-->|$)|<(head|script|style|textarea|pre|code|template|select|title|svg|math|noscript|iframe|xmp|a)\b(?:"[^"]*"|\'[^\']*\'|[^\'">])* >.*?</\1\s*>|<(?=[a-z/!?])(?:"[^"]*"|\'[^\']*\'|[^\'">])*>'
-            . '|\{image-(popup|gallery)(?=\s|&nbsp;|\})([^{}]{0,4096})\}';
+            . '|\{image-(popup|gallery)(?=' . self::TAG_SPACE . '|\})([^{}]{0,4096})\}';
         if ($scanModal) {
-            $pattern .= '|\{modal(?=\s|&(?:nbsp|\#160|\#x0*a0);|\xC2\xA0)([^{}]{1,4096})\}';
+            $pattern .= '|\{modal(?=' . self::TAG_SPACE . ')([^{}]{1,4096})\}';
         }
         $pattern .= '~isx';
         if (!preg_match_all($pattern, $html, $matches, PREG_OFFSET_CAPTURE | PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL)) {
@@ -56,7 +121,7 @@ final class ImageTags
                 // Look ahead for the next modal boundary without consuming the
                 // label. Other Joomla tags inside the label are independent.
                 $after = $match[0][1] + strlen($match[0][0]);
-                if (!preg_match('~\{(/modal\s*\}|modal\b)~i', substr($html, $after, 4096), $boundary)
+                if (!preg_match('~\{(/modal' . self::TAG_SPACE . '*\}|modal\b)~i', substr($html, $after, 4096), $boundary)
                     || $boundary[1][0] !== '/') {
                     continue;
                 }
@@ -96,24 +161,24 @@ final class ImageTags
     /** Keep Image-Popup keys strict. Old modal galleries allow extra quoted options. */
     private static function attributes(string $text, string $kind): ?array
     {
-        if ($kind === 'modal') {
-            $text = preg_replace('~&(?:#160|#x0*a0|nbsp);~i', ' ', $text) ?? $text;
-        }
-        if (!preg_match('~=\s*(?:"|\')~', $text)) {
+        if (!preg_match('~=' . self::TAG_SPACE . '*(?:"|\')~i', $text)) {
             $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         }
-        $text = str_replace(["\u{00a0}", '&nbsp;'], ' ', $text);
+        // Keep entity handling inside quoted values separate from syntax.
+        $space = self::TAG_SPACE;
+        $attributePattern = '~\G' . $space . '+([a-z][a-z0-9_-]*)' . $space . '*='
+            . $space . '*(?:"([^"]*)"|\'([^\']*)\')~i';
         $allowed = $kind === 'gallery'
             ? ['path', 'group', 'output', 'width', 'lazy']
             : ['image', 'width', 'group', 'alt', 'caption', 'lazy'];
         $out = [];
         $pos = 0;
         while ($pos < strlen($text)) {
-            if (trim(substr($text, $pos)) === '') {
+            if (preg_match('~\G' . $space . '*\z~i', $text, offset: $pos)) {
                 break;
             }
             if (!preg_match(
-                '~\G\s+([a-z][a-z0-9_-]*)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')~i',
+                $attributePattern,
                 $text, $match, PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL, $pos
             )) {
                 return null;
@@ -122,7 +187,8 @@ final class ImageTags
             if (array_key_exists($key, $out) || ($kind !== 'modal' && !in_array($key, $allowed, true))) {
                 return null;
             }
-            $out[$key] = html_entity_decode($match[2][0] ?? $match[3][0], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $value = html_entity_decode($match[2][0] ?? $match[3][0], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $out[$key] = in_array($key, ['image', 'gallery', 'path'], true) ? self::trimPath($value) : $value;
             $pos += strlen($match[0][0]);
         }
         if ($kind === 'modal') {
@@ -152,7 +218,7 @@ final class ImageTags
      */
     private static function pathSegments(string $value, string $joomlaUrlPath): ?array
     {
-        $value = trim(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $value = self::trimPath(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         if ($value === '' || strlen($value) > 2048 || !preg_match('//u', $value)
             || str_starts_with($value, '/')
             || preg_match('~[\x00-\x1f\x7f\\\\:?#<>\[\]]~', $value)

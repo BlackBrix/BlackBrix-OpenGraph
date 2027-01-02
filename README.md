@@ -8,7 +8,7 @@
 
 BlackBrix OpenGraph is a lightweight **Joomla system plugin** that generates social sharing metadata for Joomla articles and other site pages. It supports Joomla article images, `{image-popup}` / `{image-gallery}` tags, legacy `{modal image="..."}` and `{modal gallery="..."}{/modal}` directives, JCE popup links, HTML images and optional per-article text/image overrides. It has no external API calls, no JavaScript requirement and no additional database tables.
 
-**Version:** 1.1.3 (stable)
+**Version:** 1.1.4 (stable)
 
 ## Requirements
 
@@ -20,6 +20,10 @@ BlackBrix OpenGraph is a lightweight **Joomla system plugin** that generates soc
 **License:** GPL-3.0-or-later (see [`LICENSE`](LICENSE))
 
 ## Tested Environments
+
+### Version 1.1.4
+
+Local tests used Joomla 5.4.12 and 6.2.2, PHP 8.5.14 and MariaDB 11.8.9. Backward Compatibility 6 was disabled on Joomla 6. Both sites passed a fresh install and direct updates from 1.1.0 through 1.1.3. We checked image selection and descriptions in the HTML returned by Joomla, including 24 cases per site covering two tag types, two article fields and six separator variants. Another 74 checks per site covered the original failure cases across image sources. We also ran 136 checks per site for attribute spacing, path padding, filenames, source priority and invalid overrides.
 
 ### Version 1.1.3
 
@@ -51,7 +55,7 @@ Other Joomla/PHP combinations have not been independently verified by these test
 
 ## Installation
 
-1. Download the **`plg_system_opengraph-1.1.3.zip`** attachment from this repository's **Releases** page. **Do not use GitHub's automatic “Source code (zip)” archive as the Joomla installer.**
+1. Download the **`plg_system_opengraph-1.1.4.zip`** attachment from this repository's **Releases** page. **Do not use GitHub's automatic “Source code (zip)” archive as the Joomla installer.**
 2. In Joomla, open **System → Install → Extensions** and upload the installer ZIP.
 3. Open **System → Manage → Plugins** (or the corresponding plugin manager), find **System - BlackBrix OpenGraph** and enable it.
 4. Open the plugin to configure its options. Clear page caches when testing. Disable competing Open Graph generators to avoid duplicate metadata.
@@ -60,7 +64,7 @@ Other Joomla/PHP combinations have not been independently verified by these test
 
 Back up the site first. When upgrading an older package that installed documentation, Joomla removes the previously installed Markdown files and the plugin's `docs/` directory during the update. Move any personal files out of that directory beforehand. The documentation remains available in this repository.
 
-You can update directly from 1.1.0, 1.1.1 or 1.1.2. Installing the new ZIP over a previous version updates the plugin without resetting its saved configuration. The extension identity remains `system/opengraph`.
+You can update directly from 1.1.0, 1.1.1, 1.1.2 or 1.1.3. Installing the new ZIP over a previous version updates the plugin without resetting its saved configuration. The extension identity remains `system/opengraph`.
 
 ## Uninstallation
 
@@ -140,6 +144,12 @@ Both tag types are read from the **saved article text**, before the Image-Popup 
 {image-gallery path="images/photos/event" group="Events" output="random_all"}
 ```
 
+All supported image shortcodes accept ordinary and non-breaking spaces after the tag name, between attributes and around the equals sign. This includes U+00A0, `&nbsp;`, `&#160;`, `&#xA0;` and narrow non-breaking spaces (U+202F). The plugin removes tag syntax from social descriptions.
+
+OpenGraph trims surrounding whitespace from image paths, including Joomla article fields, fallback images and `{opengraph_pic}` overrides. Spaces inside filenames remain distinct. A regular space becomes `%20` and U+00A0 becomes `%C2%A0`. Existing percent escapes are preserved.
+
+For JCE links and HTML images, OpenGraph tolerates non-breaking spaces separating attributes on the copy used for metadata. Use ordinary spaces in HTML markup for browser compatibility. The plugin does not rewrite saved articles or repair the visible HTML.
+
 The `image-popup` `image` parameter accepts Joomla-root-relative paths, including permitted leading `../` for a public directory at the same website origin. It accepts both quote styles, arbitrary attribute order, UTF-8 filenames and HTML entities. The optional `alt` attribute supplies `og:image:alt`; `caption`, `width`, `group` and `lazy` do not override the description or influence OpenGraph image selection. For a strict new tag, unexpected/duplicate parameters are ignored as a candidate.
 
 The `image-gallery` tag requires `path` and `group`. The plugin independently scans the local directory, sorts names naturally (`photo2.jpg` before `photo10.jpg`), validates the eligible original files and selects the first valid image. `all`, `random` and `random_all` select the **same** OpenGraph image. It never uses `_resized`, traverses subfolders, generates thumbnails or calls Image-Popup. Gallery detection expects the physical directory tree to match the public Joomla URL layout; it requires read access to that directory, without dependence on Image-Popup being installed. Only JPEG, PNG, GIF and WebP files are eligible in a gallery. The plugin does not fetch files via HTTP.
@@ -160,6 +170,8 @@ See [`SECURITY.md`](SECURITY.md) and the configuration reference. The plugin doe
 
 ## Verification
 
+Run the [standalone image tag tests](tests/image-tags.php) with `php tests/image-tags.php` from the repository root.
+
 - **v1.1.0 (stable):** Released from the alpha2 functional code without changing runtime behavior. The maintainer reported 10/10 alpha2 regression tests passed on each of Joomla 5.4.x / PHP 8.4.x and Joomla 6.2.x / PHP 8.5.x. **All Joomla 6 tests had Backward Compatibility 6 disabled.** Installer/build and PHP syntax checks were repeated for the stable package.
 - **v1.1.0-alpha1:** The maintainer reported 31/31 applicable checks on Joomla 5.4.x / PHP 8.4.x and 33/33 on Joomla 6.2.x / PHP 8.5.x (Backward Compatibility 6 disabled); the article-image priority was subsequently corrected in alpha2.
 - **v1.0.8:** Maintainer-run Joomla 5 and Joomla 6 integration checks passed, including relative same-origin parent-directory picture overrides and the existing automatic `{modal}`, HTML image, and JCE popup detection. No regression was reported.
@@ -177,21 +189,22 @@ Use the repository issue tracker for reproducible problems with anonymised examp
 - [Complete backend settings](docs/CONFIGURATION.md)
 - [Using `{opengraph_text}` and `{opengraph_pic}`](docs/ARTICLE_TAGS.md)
 - [Change history](CHANGELOG.md)
-- [v1.1.3 release notes](RELEASE_1.1.3.md)
-- [v1.1.2 release notes](RELEASE_1.1.2.md)
-- [v1.1.1 release notes](RELEASE_1.1.1.md)
-- [v1.1.0 release notes](RELEASE_1.1.0.md)
-- [v1.1.0-alpha2 release notes](RELEASE_1.1.0-alpha2.md)
-- [v1.1.0-alpha1 release notes](RELEASE_1.1.0-alpha1.md)
-- [v1.0.8 release notes](RELEASE_1.0.8.md)
-- [v1.0.7 release notes](RELEASE_1.0.7.md)
+- [v1.1.4 release notes](docs/releases/RELEASE_1.1.4.md)
+- [v1.1.3 release notes](docs/releases/RELEASE_1.1.3.md)
+- [v1.1.2 release notes](docs/releases/RELEASE_1.1.2.md)
+- [v1.1.1 release notes](docs/releases/RELEASE_1.1.1.md)
+- [v1.1.0 release notes](docs/releases/RELEASE_1.1.0.md)
+- [v1.1.0-alpha2 release notes](docs/releases/RELEASE_1.1.0-alpha2.md)
+- [v1.1.0-alpha1 release notes](docs/releases/RELEASE_1.1.0-alpha1.md)
+- [v1.0.8 release notes](docs/releases/RELEASE_1.0.8.md)
+- [v1.0.7 release notes](docs/releases/RELEASE_1.0.7.md)
 - [Security notes](SECURITY.md)
 - [Build from source](BUILD.md)
 - [Disclaimer](DISCLAIMER.md)
 
 ## License
 
-Copyright (C) 2026 BlackBrix contributors. BlackBrix OpenGraph is distributed under the **GNU General Public License version 3 or (at your option) any later version** (`GPL-3.0-or-later`). See [`LICENSE`](LICENSE) for the complete GPLv3 license text.
+Copyright (C) 2026–2027 BlackBrix contributors. BlackBrix OpenGraph is distributed under the **GNU General Public License version 3 or (at your option) any later version** (`GPL-3.0-or-later`). See [`LICENSE`](LICENSE) for the complete GPLv3 license text.
 
 This program is distributed in the hope that it will be useful, but **WITHOUT ANY WARRANTY**, including any implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 

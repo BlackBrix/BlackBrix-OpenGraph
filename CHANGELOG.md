@@ -2,6 +2,23 @@
 
 All notable changes are documented here. Version numbers follow the `MAJOR.MINOR.PATCH` convention. The source repository starts with the first public release **1.0.7**; earlier versions were tested during development.
 
+## [1.1.4] — 2027-01-02
+
+### Fixed
+
+- Detect `{image-popup}` and `{image-gallery}` when an editor inserts a non-breaking space after the tag name or between attributes. Handle literal U+00A0 and named, decimal and hexadecimal HTML references.
+- Strip shortcode syntax with these separators from Open Graph and Twitter/X descriptions. Apply the existing content filter to paired tags with the same separators.
+- Accept the same separators around attributes in legacy modal image and gallery tags, JCE links and HTML image tags.
+- Trim padding from Joomla article images, gallery paths, image links, explicit picture overrides and fallback images. Keep internal spaces and existing URL escapes intact.
+
+### Changed
+
+- Move Joomla files to `plugin/` and release notes to `docs/releases/`. Keep the installer layout unchanged and update the builder and documentation links.
+
+### Added
+
+- Include standalone image tag regression tests in `tests/`.
+
 ## [1.1.3] — 2026-12-26
 
 ### Fixed

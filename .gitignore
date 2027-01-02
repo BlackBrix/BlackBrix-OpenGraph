@@ -9,8 +9,8 @@ Thumbs.db
 # Artifacts and test/runtime output; attach installers to GitHub Releases
 *.zip
 
-# Private/local regression tests (not part of public distribution)
-tests/
+# Private test material and generated output
+/tests/private/
 *.log
 coverage/
 build/

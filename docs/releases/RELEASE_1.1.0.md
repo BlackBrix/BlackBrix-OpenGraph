@@ -36,11 +36,11 @@ Clear Joomla caches after updating and verify `og:image`, `og:image:alt`, `og:de
 
 The new image/gallery detectors ignore unsupported or malformed directives and unsafe gallery paths. Gallery files are read locally and never modified; the plugin does not fetch remote images to validate their contents. Independently of Image-Popup, OpenGraph cannot guarantee an image is publicly fetchable by social crawlers or compliant with a third-party plugin's own directory restrictions. Avoid publishing private article data in metadata overrides.
 
-See [SECURITY.md](SECURITY.md), [README.md](README.md) and [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for security boundaries, priorities and configuration.
+See [SECURITY.md](../../SECURITY.md), [README.md](../../README.md) and [docs/CONFIGURATION.md](../../docs/CONFIGURATION.md) for security boundaries, priorities and configuration.
 
 ## Building from the source repository
 
-The repository includes `build.py` and [BUILD.md](BUILD.md). From a local checkout, run `python build.py` (or `python3 build.py`) to produce the installer ZIP in `dist/`. The build uses an explicit allowlist to keep repository metadata and private test material out of the installation package.
+The repository includes `build.py` and [BUILD.md](../../BUILD.md). From a local checkout, run `python build.py` (or `python3 build.py`) to produce the installer ZIP in `dist/`. The build uses an explicit allowlist to keep repository metadata and private test material out of the installation package.
 
 ## Release integrity
 
@@ -48,4 +48,4 @@ Publish this release under the GitHub tag **`v1.1.0`** and attach **`plg_system_
 
 ## License and disclaimer
 
-Licensed under **GPL-3.0-or-later**, with the unmodified GPLv3 license text in [LICENSE](LICENSE). Please read [DISCLAIMER.md](DISCLAIMER.md) for the applicable software disclaimer. This software is provided **"AS IS"**, without warranty of any kind.
+Licensed under **GPL-3.0-or-later**, with the unmodified GPLv3 license text in [LICENSE](../../LICENSE). Please read [DISCLAIMER.md](../../DISCLAIMER.md) for the applicable software disclaimer. This software is provided **"AS IS"**, without warranty of any kind.

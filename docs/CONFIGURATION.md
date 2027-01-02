@@ -1,6 +1,6 @@
 # BlackBrix OpenGraph — backend configuration reference
 
-This guide describes all settings available in **System - BlackBrix OpenGraph 1.1.3** under the plugin's **OpenGraph settings** fieldset. Settings are saved in Joomla and survive normal updates.
+This guide describes all settings available in **System - BlackBrix OpenGraph 1.1.4** under the plugin's **OpenGraph settings** fieldset. Settings are saved in Joomla and survive normal updates.
 
 ## The basic settings
 

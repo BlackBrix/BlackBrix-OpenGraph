@@ -40,6 +40,12 @@ Do **not** use a full URL, a leading `/`, a filesystem path, or a fragment ident
 
 **Important:** An explicit picture tag has absolute priority. Even an **empty or invalid** picture override disables fallback and normal image detection for that article; no image tags are generated. Remove the entire `{opengraph_pic}` block if you want to return to automatic selection.
 
+## Spacing in image paths
+
+The editor may add spaces around a path. OpenGraph trims those spaces before validating a picture override or selecting an image. If a full article image field contains only spaces, the intro image can supply the picture. An explicitly empty `{opengraph_pic}` continues to suppress other image sources.
+
+For a file named `July Fair.jpg`, both `images/July Fair.jpg` and `images/July%20Fair.jpg` yield the same path. A non-breaking space *inside* the filename refers to a different file. OpenGraph encodes its UTF-8 bytes as `%C2%A0`. The same distinction applies to directory names during gallery lookup.
+
 ## Automatic detection of `{modal}` images
 
 The existing **Detect legacy {modal} images and galleries** backend option supports

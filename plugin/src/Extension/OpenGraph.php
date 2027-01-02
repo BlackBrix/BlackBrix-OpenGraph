@@ -1,6 +1,6 @@
 <?php
 /**
- * BlackBrix OpenGraph v1.1.3 - lightweight Joomla 5/6 system plugin.
+ * BlackBrix OpenGraph v1.1.4 - lightweight Joomla 5/6 system plugin.
  * @license GPL-3.0-or-later
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -72,7 +72,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
      */
     private function overrideMatches(string $html): array
     {
-        $pattern = '~\{(/?)(opengraph_(?:text|pic))\}~i';
+        $pattern = '~\{(/?)(opengraph_(?:text|pic))' . ImageTags::TAG_SPACE . '*\}~i';
         if (!preg_match_all($pattern, $html, $tokens, PREG_OFFSET_CAPTURE | PREG_SET_ORDER)) {
             return [];
         }
@@ -154,7 +154,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
         foreach (array_reverse($blocks) as $block) {
             $html = substr_replace($html, $marker, $block['start'], $block['length']);
         }
-        $whitespace = '(?:\s|&nbsp;|&#160;|&#x0*a0;)*';
+        $whitespace = ImageTags::TAG_SPACE . '*';
         $wrapped = '~<(p|div|span|strong|em|b|i)\b[^>]*>' . $whitespace
             . '(' . preg_quote($marker, '~') . '(?:' . $whitespace . preg_quote($marker, '~') . ')*)'
             . $whitespace . '</\1\s*>~i';
@@ -187,7 +187,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
         $title = $this->clean((string) $document->getTitle(), $siteName);
         $description = $this->clean((string) $document->getDescription(), $siteDescription);
         $type = 'website';
-        $fallbackImage = trim((string) $this->params->get('fallback_image', self::FALLBACK_IMAGE));
+        $fallbackImage = ImageTags::trimPath((string) $this->params->get('fallback_image', self::FALLBACK_IMAGE));
         $image = $this->absoluteUrl($fallbackImage);
         $alt = $siteName;
         $article = null;
@@ -229,10 +229,10 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
                     // Full article view: prefer the complete article image; the
                     // intro image is only the fallback when no full image is set.
                     // The selected alt always belongs to the selected image.
-                    $configuredImage = trim((string) ($images['image_fulltext'] ?? ''));
+                    $configuredImage = ImageTags::trimPath((string) ($images['image_fulltext'] ?? ''));
                     $configuredAlt = (string) ($images['image_fulltext_alt'] ?? '');
                     if ($configuredImage === '') {
-                        $configuredImage = trim((string) ($images['image_intro'] ?? ''));
+                        $configuredImage = ImageTags::trimPath((string) ($images['image_intro'] ?? ''));
                         $configuredAlt = (string) ($images['image_intro_alt'] ?? '');
                     }
                 }
@@ -260,7 +260,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
                     }
                 }
                 if ($chosen !== null) {
-                    $candidate = $this->absoluteUrl($chosen['url']);
+                    $candidate = $this->absoluteUrl($chosen['url'], $picOverride === null);
                     if ($candidate !== '') {
                         $image = $candidate;
                         $alt = $this->clean($chosen['alt'], $title);
@@ -423,13 +423,14 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
             $html, $usePopup, $useGallery, JPATH_ROOT, Uri::root(true), $useModal
         );
 
-        // Keep the original single-image parser, including unpaired opening tags.
+        // Legacy single images may also use an unpaired opening tag.
         if ($useModal && preg_match_all('~\{modal\b([^}]*)\}~i', $html, $modals, PREG_OFFSET_CAPTURE)) {
             foreach ($modals[1] as $i => $attributes) {
-                if (preg_match('~(?:^|\s)image\s*=\s*(["\x27])(.*?)\1~is', $attributes[0], $match)) {
+                $image = ImageTags::modalImage($attributes[0]);
+                if ($image !== null) {
                     $candidates[] = [
                         'offset' => $modals[0][$i][1],
-                        'url' => $match[2],
+                        'url' => $image,
                         'alt' => '',
                     ];
                 }
@@ -442,7 +443,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
             $old = libxml_use_internal_errors(true);
             try {
                 $loaded = $dom->loadHTML(
-                    '<?xml encoding="UTF-8"><div>' . $html . '</div>',
+                    '<?xml encoding="UTF-8"><div>' . ImageTags::htmlForImages($html) . '</div>',
                     LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
                 );
                 if ($loaded) {
@@ -450,7 +451,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
                     $count = min($imgs->length, count($imageMatches[0]));
                     for ($i = 0; $i < $count; $i++) {
                         $img = $imgs->item($i);
-                        $src = trim($img->getAttribute('src'));
+                        $src = ImageTags::trimPath($img->getAttribute('src'));
                         if ($src === '') {
                             continue;
                         }
@@ -462,7 +463,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
                             if ($node->nodeName !== 'a' || !$node->attributes?->getNamedItem('href')) {
                                 continue;
                             }
-                            $href = trim($node->attributes->getNamedItem('href')->nodeValue);
+                            $href = ImageTags::trimPath($node->attributes->getNamedItem('href')->nodeValue);
                             if (preg_match('~\.(?:jpe?g|png|webp|gif|avif)(?:[?#]|$)~i', $href)) {
                                 $linkedImageHref = $href;
                                 $class = ' ' . preg_replace('/\s+/u', ' ', trim($node->attributes->getNamedItem('class')?->nodeValue ?? '')) . ' ';
@@ -509,7 +510,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
     }
 
     /**
-     * Resolve a local picture override relative to the Joomla installation URL.
+     * Validate a local picture override before resolving it against the Joomla URL.
      * Leading ../ segments may move up to (but never above) the website's URL
      * root. This permits images in a sibling directory, e.g. /joomla/../photos/.
      * Encoded dot segments, intermediate traversal and external URLs are denied.
@@ -517,8 +518,8 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
      */
     private function overrideImageUrl(string $value): string
     {
-        $value = trim(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        if ($value === '' || preg_match('~[\x00-\x20\x7f]~', $value)
+        $value = ImageTags::trimPath(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if ($value === '' || preg_match('~[\x00-\x1f\x7f]~', $value)
             || str_contains($value, '\\') || str_starts_with($value, '/')
             || str_contains($value, ':')) {
             return '';
@@ -558,7 +559,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
         if (!preg_match('~\.(?:jpe?g|png|gif|webp|avif)$~i', $parts['path'])) {
             return '';
         }
-        return $this->absoluteUrl($value);
+        return $value;
     }
 
     /** Optional trusted canonical origin, otherwise Joomla's configured root. */
@@ -583,13 +584,18 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
             . (isset($root['port']) ? ':' . $root['port'] : '');
     }
 
-    private function absoluteUrl(string $url): string
+    private function absoluteUrl(string $url, bool $decodeEntities = true): string
     {
-        $url = trim(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        // Explicit overrides have already been decoded and validated as local paths.
+        if ($decodeEntities) {
+            $url = html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
         $url = preg_replace('~#joomlaImage://.*$~i', '', $url) ?? $url;
+        $url = ImageTags::trimPath($url);
         if ($url === '' || preg_match('~[\x00-\x1f\x7f]~', $url)) {
             return '';
         }
+        $url = ImageTags::encodeSpaces($url);
         if (str_starts_with($url, '//')) {
             $root = parse_url(Uri::root());
             $url = ($root['scheme'] ?? 'https') . ':' . $url;
@@ -654,7 +660,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
      */
     private function removePairedShortcodes(string $text): string
     {
-        $pattern = '~\{(?:([a-z][a-z0-9_.:-]*)(?:\s+[^{}]*)?|/([a-z][a-z0-9_.:-]*))\}~i';
+        $pattern = '~\{(?:([a-z][a-z0-9_.:-]*)(?:' . ImageTags::TAG_SPACE . '[^{}]*)?|/([a-z][a-z0-9_.:-]*))\}~i';
         $offset = 0;
         $pending = [];
         $ranges = [];
@@ -713,7 +719,7 @@ final class OpenGraph extends CMSPlugin implements SubscriberInterface, Database
         if (!$preserve) {
             $text = $this->removePairedShortcodes($text);
         }
-        return preg_replace('~\{/?[a-z][a-z0-9_.:-]*(?:\s+[^{}]*?)?\}~i', ' ', $text) ?? $text;
+        return preg_replace('~\{/?[a-z][a-z0-9_.:-]*(?:' . ImageTags::TAG_SPACE . '[^{}]*)?\}~i', ' ', $text) ?? $text;
     }
 
     private function clean(string $text, string $fallback = ''): string

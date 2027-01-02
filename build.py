@@ -9,7 +9,8 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
-MANIFEST = ROOT / "opengraph.xml"
+PLUGIN = ROOT / "plugin"
+MANIFEST = PLUGIN / "opengraph.xml"
 
 # Installer payload: no repository metadata, fixtures, private plans or build tooling.
 FILES = (
@@ -49,7 +50,7 @@ def main() -> int:
 
     payload = {}
     for relative in FILES:
-        path = ROOT / relative
+        path = (ROOT if relative == "LICENSE" else PLUGIN) / relative
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Missing or unsafe installer file: {relative}")
         data = manifest_bytes if path == MANIFEST else path.read_bytes()
